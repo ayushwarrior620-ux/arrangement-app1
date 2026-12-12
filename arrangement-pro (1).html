@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Arrangement</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one-column desk. Tab bar, then cards. Each absent teacher gets a card with a period strip (marigold = teaching) and one row per class to cover. */
+:root{
+  --bg:#F1F3EF; --surface:#FFFFFF; --surface-2:#E7EBE4; --ink:#14213D; --muted:#566074; --line:#D3D9D0;
+  --accent:#1D3B8B; --accent-ink:#FFFFFF; --mark:#F2B705; --mark-ink:#2A2000;
+  --ok:#1B7F4B; --ok-bg:#DDF1E5; --warn:#8F5200; --warn-bg:#FBEBCB; --bad:#B3261E; --bad-bg:#F8DAD7;
+  --f-display:'Familjen Grotesk','Segoe UI',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1424; --surface:#161E33; --surface-2:#1E2842; --ink:#E7EBF5; --muted:#9AA5BF; --line:#2B3654;
+  --accent:#8FA8FF; --accent-ink:#0E1424; --mark:#F2B705; --mark-ink:#2A2000;
+  --ok:#5FD08F; --ok-bg:#12301F; --warn:#F0B050; --warn-bg:#35270D; --bad:#FF8A80; --bad-bg:#3A1816; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1424; --surface:#161E33; --surface-2:#1E2842; --ink:#E7EBF5; --muted:#9AA5BF; --line:#2B3654;
+  --accent:#8FA8FF; --accent-ink:#0E1424; --mark:#F2B705; --mark-ink:#2A2000;
+  --ok:#5FD08F; --ok-bg:#12301F; --warn:#F0B050; --warn-bg:#35270D; --bad:#FF8A80; --bad-bg:#3A1816; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14.5px;line-height:1.5;
+  padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:30px;font-weight:700;line-height:1.1}
+h2{font-size:20px;font-weight:600}
+h3{font-size:16px;font-weight:600}
+p{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:flex-end;padding-bottom:16px}
+.top>div{min-width:0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.sub{color:var(--muted);margin-top:6px}
+.pill{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:3px;border:1px solid var(--line);color:var(--muted);background:var(--surface);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}
+
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;margin-bottom:18px}
+.tabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);
+  font:600 14px var(--f-body);padding:10px 14px;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--mark)}
+
+.notice{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--warn-bg);color:var(--ink);
+  border:1px solid var(--warn);border-radius:4px;padding:10px 14px;margin-bottom:16px}
+.notice p{min-width:0;flex:1 1 320px}
+.notice.info{background:var(--surface-2);border-color:var(--line)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
+.card>h2,.card>h3{margin-bottom:4px}
+.hint{color:var(--muted);font-size:13px}
+.rowflex{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
+.rowflex>*{min-width:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-family:var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+label.f.grow{flex:1 1 200px}
+label.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink)}
+label.chk input{margin-top:3px}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 10px;
+  font:400 14px var(--f-body);text-transform:none;letter-spacing:0;max-width:100%}
+textarea{width:100%;font-family:var(--f-mono);font-size:12.5px;line-height:1.5;resize:vertical}
+input.inl{width:100%;min-width:100px;padding:6px 8px}
+input:disabled,select:disabled,button:disabled{opacity:.55;cursor:not-allowed}
+
+.btn{appearance:none;background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);border-radius:4px;
+  padding:8px 14px;font:600 13.5px var(--f-body);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.btn.small{padding:5px 10px;font-size:12.5px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{appearance:none;display:inline-flex;align-items:center;gap:8px;background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-radius:4px;padding:6px 10px;font:500 13.5px var(--f-body);cursor:pointer;text-align:left}
+.chip small{color:var(--muted);font:500 12px var(--f-mono)}
+.chip[aria-pressed="true"]{background:var(--surface-2);border-color:var(--ink)}
+.chips.absent .chip[aria-pressed="true"]{background:var(--bad-bg);border-color:var(--bad)}
+.chips.absent .chip[aria-pressed="true"]::after{content:"absent";font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--bad)}
+.chip.static{cursor:default}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.ok{background:var(--ok)}.dot.partial{background:var(--mark)}.dot.missing{background:var(--bad)}
+
+.summary{display:flex;flex-wrap:wrap;gap:8px 28px;margin:4px 0 16px}
+.summary div{display:flex;align-items:baseline;gap:8px}
+.summary b{font:600 24px var(--f-mono);font-variant-numeric:tabular-nums}
+.summary span{color:var(--muted);font-size:13px}
+.summary .need b{color:var(--warn)}
+
+.tcard{padding:0;overflow:hidden}
+.thead{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.thead>div{min-width:0}
+.strip{display:flex;gap:3px;flex-wrap:wrap}
+.pc{width:30px;height:30px;display:grid;place-items:center;font:600 12.5px var(--f-mono);border:1px dashed var(--line);color:var(--muted);border-radius:3px}
+.pc.on{background:var(--mark);color:var(--mark-ink);border:1px solid var(--mark)}
+.tbody{padding:4px 16px 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.pcell{width:92px;display:flex;flex-direction:column}
+.pno{font:600 14px var(--f-mono)}
+.ptime{font:500 12px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.rclass{width:96px;font:600 16px var(--f-display);overflow-wrap:anywhere}
+.rsub{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.rsub .line1{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.rsub select{flex:1 1 240px;min-width:0}
+.why{font-size:12.5px;color:var(--muted)}
+.why.bad{color:var(--bad)}
+.badge{display:inline-block;font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:3px;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.mine{background:var(--accent);color:var(--accent-ink)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.bad{background:var(--bad-bg);color:var(--bad)}
+.badge.off{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.chips.offc .chip[aria-pressed="true"]{background:var(--warn-bg);border-color:var(--warn)}
+.chips.offc .chip[aria-pressed="true"]::after{content:"off";font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+
+.duty{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
+.duty div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:0}
+.duty b{display:block}
+.duty span{font:500 12.5px var(--f-mono);color:var(--muted)}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+tr:last-child td,tr:last-child th{border-bottom:0}
+th{font:600 12px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);white-space:nowrap}
+th small{display:block;font-weight:500;letter-spacing:0;text-transform:none}
+td.num{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums}
+td.clash{background:var(--bad-bg)}
+td.cellname{font-size:12.5px;min-width:96px}
+.cellin{width:94px;padding:6px 6px;font:500 13px var(--f-mono);text-align:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{appearance:none;background:var(--surface);color:var(--muted);border:0;padding:7px 14px;font:600 13px var(--f-body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.empty{text-align:center;padding:36px 16px}
+.empty p{margin:8px auto 16px;max-width:46ch;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.rule{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.rule:first-of-type{border-top:0}
+.list{margin:8px 0 0;padding-left:18px;font-size:13.5px}
+.list li{margin:3px 0}
+.dropzone{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:2px dashed var(--line);border-radius:6px;padding:18px;cursor:pointer}
+.dropzone.drag{border-color:var(--accent);background:var(--surface-2)}
+.dropzone input{max-width:100%;font:400 13.5px var(--f-body);color:var(--ink)}
+.tablewrap.scroll{max-height:340px;overflow:auto}
+.gate{display:flex;justify-content:center;padding-block:10vh}
+.gatecard{width:min(100%,380px);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--mark);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.gname{font-size:42px;line-height:1}
+.deva{font:600 20px var(--f-body);color:var(--accent);margin-top:-6px}
+.gerr{color:var(--bad);font-size:13px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:4px;font-size:13.5px;max-width:min(92vw,460px);z-index:20}
+@media (max-width:560px){h1{font-size:25px}.pcell{width:auto;flex-direction:row;gap:10px;align-items:baseline}.rclass{width:auto}}
+
+/* pro skin */
+body{background-image:radial-gradient(900px 380px at 10% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent),radial-gradient(700px 320px at 100% 0,color-mix(in srgb,var(--mark) 20%,transparent),transparent);background-repeat:no-repeat}
+.top{background:linear-gradient(120deg,#14213D,#1D3B8B);color:#fff;padding:20px;border-radius:18px;margin-bottom:14px;box-shadow:0 14px 34px rgba(20,33,61,.28)}
+.top .eyebrow,.top .sub{color:#C9D4F5}.top .btn.ghost{color:#fff;border-color:rgba(255,255,255,.35)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:5px;gap:4px}
+.tabs button{border:0;border-radius:10px;margin:0}.tabs button[aria-selected="true"]{background:var(--mark);color:var(--mark-ink)}
+.card,.gatecard{border-radius:16px;box-shadow:0 8px 24px rgba(20,33,61,.07)}
+.btn,.chip,input,select,textarea{border-radius:10px!important}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--mark);border-radius:14px;padding:14px}
+.stat b{display:block;font:700 30px var(--f-display)}
+.bar{display:grid;grid-template-columns:110px 1fr 32px;gap:10px;align-items:center;margin-top:10px}
+.bar i{height:12px;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--mark))}
+#printArea{display:none}
+#tv{position:fixed;inset:0;z-index:30;overflow:auto;background:#0E1424;color:#fff;padding:4vh 4vw;font-size:2.2vw}
+#tv h2{font-size:3.4vw;margin-bottom:2vh}#tv table td,#tv table th{background:transparent;color:#fff;border-color:#2B3654;padding:1.4vh 1vw}
+@media(max-width:700px){#tv{font-size:14px}#tv h2{font-size:22px}}
+@media print{body{background:#fff;color:#000}body>*{display:none!important}#printArea{display:block!important}#printArea th{color:#000;background:#eee}#printArea td,#printArea th{border:1px solid #999}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <form class="gatecard" id="gateForm" autocomplete="off">
+    <p class="eyebrow" id="gateSchool">Your School Name</p>
+    <h1 class="gname">Arrangement</h1>
+    <p class="deva">Substitution desk</p>
+    <p class="hint">The daily substitution arrangement desk for teachers. Enter the staff password to continue.</p>
+    <label class="f">Password<input type="password" id="gatePw" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="gerr" id="gateErr" role="alert" hidden>That password is not right. Please try again.</p>
+    <button class="btn" type="submit">Open</button>
+  </form>
+</div>
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div>
+      <p class="eyebrow" id="schoolName"></p>
+      <h1>Arrangement</h1>
+      <p class="sub" id="headLine"></p>
+    </div>
+    <div class="rowflex" style="align-items:center"><span class="pill" id="modePill">Connecting…</span><button class="btn ghost small" id="themeBtn" type="button">Dark / light</button><button class="btn ghost small" id="printBtn" type="button">Print / PDF</button><button class="btn ghost small" id="waBtn" type="button">WhatsApp</button><button class="btn ghost small" id="lockBtn" type="button">Lock</button></div>
+  </header>
+  <div id="noticeSlot"></div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="dash">Dashboard</button>
+    <button role="tab" data-tab="subs">Substitutions</button>
+    <button role="tab" data-tab="tools">Power tools</button>
+    <button role="tab" data-tab="ai">✨ AI Assistant</button>
+    <button role="tab" data-tab="timetable">Timetables</button>
+    <button role="tab" data-tab="teachers">Teachers &amp; rules</button>
+    <button role="tab" data-tab="settings">Settings</button>
+  </nav>
+  <main id="view"></main>
+</div>
+<div id="printArea"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+/* Teachers and their weekly periods, read from the Excel sheet "Time Table 6-12." */
+var BASE={"teachers":[{"id":"t1","name":"Teacher A","subject":"Accountancy / Business Studies","ct":"","tp":25,"note":"","cells":["3A","10A","","","5B","8C","","7B","2A","12C","","5A","","2B","8A","10A","","9A","","9C","","11B","2C","9C","","2C","6B","","","1B","","4B","10A","3A","","7B","11C","","6B",""]},{"id":"t2","name":"Teacher B","subject":"Business Studies / Geography","ct":"3B","tp":25,"note":"","cells":["","5A","7C","1A","3B","1B","","","10A","3B","","9B","","1A","7B","2C","","","12C","1A","2A","","11A","","9B","","11A","9B","","5C","9C","","11C","3C","","5A","5C","","3B",""]},{"id":"t3","name":"Teacher C","subject":"Biology","ct":"8A","tp":26,"note":"","cells":["10A","4C","","","11B","8A","2A","11C","","","5C","8A","8B","","1C","","","4C","5A","11B","3B","2A","","10A","","1A","","3A","","","8A","9C","12C","","1C","8B","9B","5A","","11A"]},{"id":"t4","name":"Teacher D","subject":"Biology","ct":"4A","tp":26,"note":"","cells":["11B","","1C","4A","4A","","12B","","4A","9A","","11A","","8A","3A","1C","","","1C","4A","","8A","8B","10C","","8B","","2C","5C","7B","6B","6A","","","7C","","4A","11C","5A",""]},{"id":"t5","name":"Teacher E","subject":"Biology","ct":"","tp":25,"note":"","cells":["12A","","","8A","2B","6C","8A","","","2C","7A","10A","","10A","3B","","","6B","10A","","12B","5B","","3B","10C","3C","","5C","","6C","1A","3C","","","7B","6C","","8B","10C",""]},{"id":"t6","name":"Teacher F","subject":"Chemistry","ct":"7B","tp":25,"note":"","cells":["","1A","11C","1C","","2A","","2A","5C","11B","2C","","4C","7B","","6A","","7B","7C","12C","","","1C","6C","4C","","","7B","","9B","8C","9A","","","10B","9C","","5B","","6A"]},{"id":"t7","name":"Teacher G","subject":"Chemistry","ct":"11A","tp":25,"note":"","cells":["2C","","2A","7B","8C","1C","","","12B","11A","4A","","9C","","12C","4B","","","","5A","5A","","7C","","12B","7B","","11B","","11C","11A","1B","","3B","1A","2A","11A","","1A",""]},{"id":"t8","name":"Teacher H","subject":"Chemistry","ct":"11B","tp":26,"note":"","cells":["","9B","","11B","6B","12C","5A","9B","","","8B","6C","","6B","7C","9A","","5C","","7B","11B","","5C","4B","","2B","7A","1B","","","11B","12B","","7A","4A","","","4B","4C","10C"]},{"id":"t9","name":"Teacher I","subject":"Chemistry","ct":"","tp":26,"note":"","cells":["11C","","","6C","11C","1A","3B","","1B","2A","","4A","","12C","6C","5B","","7A","9B","","7A","7A","","8B","","","","5A","11C","4A","9B","","4C","8A","","10A","8B","7B","12C",""]},{"id":"t10","name":"Teacher J","subject":"Computer","ct":"10A","tp":25,"note":"","cells":["8A","11B","","","10C","11B","6A","3A","","","9C","2C","11A","","9A","","","7C","9C","2B","9C","10A","","","10A","12C","","","11A","10A","","","6C","2A","12C","10C","6B","","3A",""]},{"id":"t11","name":"Teacher K","subject":"Computer","ct":"","tp":25,"note":"","cells":["","8C","","9C","2C","3C","10A","4C","9A","","4C","12C","","","","","11B","9C","","6C","6A","6B","4A","","","11C","9A","12B","","3C","2C","8B","","8C","","1B","8A","","","1B"]},{"id":"t12","name":"Teacher L","subject":"Computer","ct":"","tp":25,"note":"","cells":["10C","7B","","","1A","11C","9C","3B","","10C","","8B","","10B","","8A","7A","","1B","","1A","","9C","7A","11A","5C","4A","","8C","1C","","7A","","","3A","","1C","12C","","6B"]},{"id":"t13","name":"Teacher M","subject":"Dance","ct":"","tp":25,"note":"","cells":["8C","","","5A","7C","6B","","4A","7A","6C","","1B","7C","1B","","3A","","","5B","4B","11A","1C","","","5A","5B","","4C","7B","","3B","","2A","","","4C","3A","7A","","7B"]},{"id":"t14","name":"Teacher N","subject":"Economics","ct":"","tp":25,"note":"","cells":["3C","","6A","","8A","3B","10C","8C","","9B","","2A","","8C","12B","","","6A","9A","7A","8B","","12A","6B","","","1B","","5A","2C","2B","","5B","","","5B","11B","12A","7C",""]},{"id":"t15","name":"Teacher O","subject":"English","ct":"12B","tp":26,"note":"","cells":["12B","","10C","8B","","","12C","5C","5A","","5B","11C","11B","","6A","7B","","2A","12B","2C","","4B","","","","","9C","11A","2A","1A","","9B","12A","9B","","","12B","2B","11A","10A"]},{"id":"t16","name":"Teacher P","subject":"English","ct":"9B","tp":26,"note":"","cells":["","2A","12C","9B","","","3A","6B","","6B","2A","","8C","5B","9B","5C","","11B","7B","","8A","","10C","","3B","12B","4C","","","4B","5C","3A","","4A","","12B","2B","","8B","5C"]},{"id":"t17","name":"Teacher Q","subject":"English","ct":"","tp":26,"note":"","cells":["8B","","","7C","3A","","4A","6C","11A","7A","7B","10C","","","","4C","12B","12C","","1B","","2C","2B","6A","7C","","","9A","6B","10B","","2B","","12B","9B","12C","","9A","","3A"]},{"id":"t18","name":"Teacher R","subject":"English","ct":"","tp":26,"note":"","cells":["12C","4A","","","12C","10C","","9A","9C","3A","3C","","","3B","","12C","5C","2B","8B","","","6C","6C","","9A","11A","4B","","8A","","5A","12A","","","11B","7A","","3B","5B","1A"]},{"id":"t19","name":"Teacher S","subject":"English","ct":"6B","tp":25,"note":"","cells":["7A","2C","","2A","12A","","8C","","6A","7B","","1A","8A","4B","","","8A","","6B","","3A","4A","5A","","1A","11B","10A","","","6B","5B","","10B","8B","","","4C","1B","","1C"]},{"id":"t20","name":"Teacher T","subject":"Fine Arts","ct":"3A","tp":25,"note":"","cells":["","1B","3A","12C","3C","","10B","12B","","10A","","4B","1C","","5A","5A","4A","","3B","","5C","","6B","","3A","3A","","12C","2C","","12A","","9C","6A","8A","","","","4A","4A"]},{"id":"t21","name":"Teacher U","subject":"Geography","ct":"","tp":25,"note":"","cells":["5A","","1B","8C","","7B","5C","5B","","","10A","7A","4B","7C","","2B","","","3A","","11C","10C","9A","5B","","","7C","8C","2B","8C","","","6A","7B","4B","","","6A","","9A"]},{"id":"t22","name":"Teacher V","subject":"Hindi","ct":"9A","tp":25,"note":"","cells":["9A","","4C","11A","10B","","4B","1C","","","5A","","2B","","5C","3B","12C","10A","","","9A","12C","11B","12B","","2A","","4A","","8A","","5B","1C","1A","2C","","12A","","","6C"]},{"id":"t23","name":"Teacher W","subject":"Hindi","ct":"12C","tp":26,"note":"","cells":["","6B","9C","","11A","9A","8B","1B","","1A","","12B","1A","","8B","7A","","5B","","5B","4C","","12C","","10B","6B","3B","","1C","","","1A","3B","","5B","7C","12C","10A","","12C"]},{"id":"t24","name":"Teacher X","subject":"History / Civics","ct":"6A","tp":25,"note":"","cells":["2B","","6C","12A","12B","","7C","7A","","6A","9B","","12A","4A","","","3A","","","1C","","8C","3B","","11B","3B","","10B","6A","","1C","4A","1A","12C","6A","9B","","","1B",""]},{"id":"t25","name":"Teacher Y","subject":"History / Civics","ct":"","tp":26,"note":"","cells":["6C","","11B","","9C","","1C","","5B","8A","6C","12A","","1C","","7C","11A","","","10A","","2B","12B","11A","2B","","5A","8B","","3B","4A","","8A","5A","","3C","3C","8C","","12B"]},{"id":"t26","name":"Teacher Z","subject":"History / Civics","ct":"7A","tp":25,"note":"","cells":["4C","8A","","7A","","9B","7A","","6B","5B","","3C","12B","7A","","","4C","10B","12A","","8C","","","9A","8C","","10C","","12B","5B","10C","4C","","","4C","12A","2A","","","4B"]},{"id":"t27","name":"Teacher AA","subject":"Lab Assistant","ct":"3C","tp":26,"note":"","cells":["7B","3C","","10C","","7C","","","7C","1C","4B","","6A","","11C","8B","10B","","10C","6A","6C","","","3C","9C","5A","7B","","","9C","6C","5C","","4B","","6A","","9C","3C","5B"]},{"id":"t28","name":"Teacher AB","subject":"Lab Assistant","ct":"2B","tp":25,"note":"","cells":["1C","","10B","3A","","2C","","","11C","12B","3B","","12C","3A","2C","","9B","6C","","8C","","5C","4B","2B","","12A","","","3C","","12C","","4A","5C","2B","2B","","4C","9A",""]},{"id":"t29","name":"Teacher AC","subject":"Library","ct":"1A","tp":26,"note":"","cells":["5B","","3B","10B","9A","","2C","","8A","10B","","","3C","5C","","9B","8B","1A","","2A","","1A","","12C","11C","8A","1A","6B","","","12B","","11A","12A","","1A","10C","1A","12A",""]},{"id":"t30","name":"Teacher AD","subject":"Maths","ct":"11C","tp":26,"note":"","cells":["","3A","10A","","1C","11A","2B","2B","","5C","10B","","11C","","","11C","8C","","2A","7C","","7C","4C","","3C","7A","12C","","9C","","7B","","","9C","9A","10B","9A","","11C","8A"]},{"id":"t31","name":"Teacher AE","subject":"Maths","ct":"2C","tp":26,"note":"","cells":["9B","9A","12B","","","","","5A","3C","1B","","3A","9A","","4C","12A","9A","8A","2C","11A","","","10B","","2C","9A","12B","","","8B","7C","","","1B","11A","11B","","8A","7B","11B"]},{"id":"t32","name":"Teacher AF","subject":"Maths","ct":"","tp":25,"note":"","cells":["","5C","4A","4C","","12B","6C","","","4C","12C","","10B","3C","1B","11A","11C","","","8A","10C","","","7B","","10C","","7C","4B","12B","","3B","6B","1C","11C","","","","10B","2A"]},{"id":"t33","name":"Teacher AG","subject":"Maths","ct":"1C","tp":25,"note":"","cells":["1B","2B","","10A","","10B","","8B","1C","","1C","3B","","4C","11A","1A","","11A","","6B","9B","","7A","1A","7B","","2C","","","12A","11C","1C","","","3B","","10A","1C","2C",""]},{"id":"t34","name":"Teacher AH","subject":"Music","ct":"10B","tp":25,"note":"","cells":["6A","","2B","","7A","4C","","1A","9B","","11A","2B","2C","8B","","","1A","","10B","","12C","11A","1A","8A","12A","","10B","3C","","","","7C","2C","6C","6C","","","7C","1C",""]},{"id":"t35","name":"Teacher AI","subject":"English","ct":"8C","tp":26,"note":"","cells":["6B","","3C","2C","","","11A","","","7C","8A","8C","3B","12B","","4A","","11C","8C","4C","2C","9A","","8C","4B","","6A","10A","","11B","","11B","","","5C","8C","","11B","6A","11C"]},{"id":"t36","name":"Teacher AJ","subject":"Physical Education","ct":"9C","tp":25,"note":"","cells":["","4B","11A","4B","","2B","1B","","12A","","11C","9C","","","3C","11B","1C","12B","","8B","10A","9C","","4C","","","5C","6C","","","10A","","2B","2C","7A","11A","3B","10B","",""]},{"id":"t37","name":"Teacher AK","subject":"Physical Education","ct":"5B","tp":26,"note":"","cells":["4B","","","9A","8B","","","","2C","8C","9A","4C","5C","9C","","","1B","","4C","3C","6B","11C","11C","","4A","","2A","5B","7A","2A","","8A","","","5A","","5B","11A","4B","9C"]},{"id":"t38","name":"Teacher AL","subject":"Physics","ct":"5A","tp":25,"note":"","cells":["1A","","","2B","5A","","11C","10A","4B","","11B","10B","9B","5A","","","7C","","2B","10B","","10B","","10B","8A","1B","6C","10C","","10C","","","9A","11C","10A","","7C","","2A",""]},{"id":"t39","name":"Teacher AM","subject":"Physics","ct":"8B","tp":26,"note":"","cells":["","11C","5B","","2A","6A","1A","","3A","","6A","9A","10A","","2B","","3B","","","3B","5B","","8A","11B","5C","9B","8B","","10A","","4C","","12B","10A","12B","","6A","5C","","8B"]},{"id":"t40","name":"Teacher AN","subject":"Physics","ct":"10C","tp":25,"note":"","cells":["11A","7A","","11C","","","12A","12A","10C","","7C","","","12A","10C","","2C","5A","4A","10C","","5A","","7C","1C","4C","","","3A","11A","","2C","3A","","8C","4A","","3A","12B",""]},{"id":"t41","name":"Teacher AO","subject":"Sanskrit","ct":"4B","tp":25,"note":"","cells":["","8B","4B","","1B","7A","","11A","8C","2B","12A","","2A","","1A","12B","12A","","4B","","1B","7B","","","","8C","11C","3B","","","9A","11A","7A","4C","3C","1C","","","5C",""]},{"id":"t42","name":"Teacher AP","subject":"Sanskrit","ct":"7C","tp":25,"note":"","cells":["","7C","5A","3B","","","","6A","10B","9C","8C","7C","5B","2A","","","3C","4A","","","2B","","3C","9B","12C","","8A","8A","10C","9A","","6B","","10C","2A","","2C","","","4C"]},{"id":"t43","name":"Teacher AQ","subject":"Primary (III–V)","ct":"1B","tp":26,"note":"","cells":["","12B","","1B","9B","8B","3C","9C","11B","3C","1B","","","","","","2A","9B","8A","3A","4A","12A","","","","10A","1C","","1B","","6A","11C","1B","11B","","6B","","6B","8A","10B"]},{"id":"t44","name":"Teacher AR","subject":"Library","ct":"5C","tp":26,"note":"","cells":["","10C","8A","5C","5C","","5B","","","","12B","5B","3A","","8C","10B","10A","1B","","12B","","12B","","4A","8B","4A","","11C","","6A","7A","","7C","9A","","5C","","12B","10A","3C"]},{"id":"t45","name":"Teacher AS","subject":"","ct":"6C","tp":26,"note":"","cells":["","12C","12A","","6C","5B","","8A","1A","12A","3A","","6B","9B","","6C","10C","","","","7B","","1B","3A","6A","6A","","","5B","5A","2A","","","2B","8B","","1B","2C","6C","2C"]},{"id":"t46","name":"Teacher AT","subject":"","ct":"4C","tp":25,"note":"","cells":["10B","1C","","","4C","5C","9B","2C","12C","","1A","","7A","","","2A","7B","4B","","9B","7C","","6A","","1B","1C","","","10B","4C","1B","","","11A","12A","8A","","10C","2B",""]},{"id":"t47","name":"Teacher AU","subject":"","ct":"2A","tp":25,"note":"","cells":["2A","11A","","","4B","10A","4C","","6C","4B","2B","","10C","","5B","","","10C","1A","11C","","3B","9B","","6C","7C","","","11B","7C","","10A","","","6B","","8C","2A","9C","8C"]},{"id":"t48","name":"Teacher AV","subject":"","ct":"12A","tp":26,"note":"","cells":["","9C","1A","6B","","4A","7B","10C","","5A","","11B","","6A","6B","3C","","8C","","9A","10B","","10A","12A","","10B","3C","","12C","","4B","","4B","7C","","4B","","6C","11B","12A"]}]};
+
+var KEY='gdesk.v3';
+var DAYS=['Mon','Tue','Wed','Thu','Fri'];
+var FULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var NP=8;
+var DEF={school:'Your School Name',head:'Time Table Head',start:'08:00',len:40,breakAfter:4,breakLen:20,maxPerDay:3,sameSubject:true};
+
+function pad(n){return String(n).padStart(2,'0');}
+function isoOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parseISO(s){var a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);}
+function dayIdx(s){return (parseISO(s).getDay()+6)%7;}
+function defaultDate(){var d=new Date(),g=d.getDay();if(g===6)d.setDate(d.getDate()+2);else if(g===0)d.setDate(d.getDate()+1);return isoOf(d);}
+function prettyDate(s){var d=parseISO(s);return FULL[(d.getDay()+6)%7]+', '+d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear();}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(s,r){return (r||document).querySelector(s);}
+
+/* ---------- state: M mirrors the shared store (or this browser) ---------- */
+var M={ovr:{},days:{},rules:{},settings:{}};
+var mode='loading',canWrite=true,DB=null,dirty=false;
+var ui={tab:'subs',date:defaultDate(),search:'',tsearch:'',ttMode:'teacher',ttTeacher:BASE.teachers[0].id,ttClass:'',delT:null,armClear:false,armReset:false,imp:null,impMsg:''};
+
+function lsLoad(){try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&o.ovr&&o.days){M={ovr:o.ovr,days:o.days,rules:o.rules||{},settings:o.settings||{}};}}catch(e){}}
+function lsSave(){if(mode==='db')return;try{localStorage.setItem(KEY,JSON.stringify(M));}catch(e){}}
+function cfg(k){var v=M.settings&&M.settings[k];return v===undefined?DEF[k]:v;}
+
+var queues={};
+function dbWrite(path,fn){
+  if(mode!=='db'||!DB)return;
+  queues.all=(queues.all||Promise.resolve()).then(function(){
+    var data=fn(),ref=DB.doc(path);
+    return data===null?ref.delete():ref.set(data);
+  }).catch(function(e){
+    if(e&&e.code==='invalid_argument'){canWrite=false;toast('You can look at this page but not change it. Ask the owner for edit access.');render();}
+    else toast('Could not save that change. Check your connection and try again.');
+  });
+}
+function setOvr(id,patch){M.ovr[id]=Object.assign({},M.ovr[id]||{},patch);lsSave();dbWrite('teachers/'+id,function(){return M.ovr[id]||null;});}
+function getDay(date){var r=M.days[date];return r?{absent:r.absent.slice(),manual:r.manual.map(function(m){return {k:m.k,t:m.t};}),off:(r.off||[]).slice()}:{absent:[],manual:[],off:[]};}
+function setDay(date,rec){
+  if(!rec.absent.length&&!rec.manual.length&&!(rec.off&&rec.off.length))delete M.days[date];else M.days[date]=rec;
+  lsSave();dbWrite('days/'+date,function(){return M.days[date]||null;});
+}
+function setSettings(patch){M.settings=Object.assign({},M.settings,patch);lsSave();dbWrite('settings/main',function(){return M.settings;});}
+function addRule(cls,teacher){var id='r'+Date.now().toString(36);M.rules[id]={cls:cls,teacher:teacher};lsSave();dbWrite('rules/'+id,function(){return M.rules[id]||null;});}
+function delRule(id){delete M.rules[id];lsSave();dbWrite('rules/'+id,function(){return null;});}
+
+/* ---------- subjects, labels ---------- */
+var ALIAS={'maths':'maths','math':'maths','mathematics':'maths','physical education':'pe','p.ed.':'pe','pe':'pe','computer':'computer','computer science':'computer','cs':'computer',
+  'history':'history','civics':'civics','geography':'geography','geog.':'geography','biology':'biology','chemistry':'chemistry','physics':'physics','economics':'economics',
+  'accountancy':'accountancy','business studies':'business studies','english':'english','hindi':'hindi','sanskrit':'sanskrit','dance':'dance','music':'music','fine arts':'fine arts',
+  'library':'library','lab assistant':'lab assistant'};
+var FAMILY={physics:'science',chemistry:'science',biology:'science',history:'social',civics:'social',geography:'social',economics:'social',accountancy:'commerce','business studies':'commerce'};
+function subjectsOf(text){
+  return String(text||'').split(/[\/,&;]/).map(function(s){
+    s=s.trim().toLowerCase();if(!s)return '';
+    if(ALIAS[s])return ALIAS[s];
+    if(s.indexOf('primary')===0)return 'primary';
+    return s;
+  }).filter(Boolean);
+}
+function shares(a,b){return a.some(function(x){return b.indexOf(x)>=0;});}
+function families(a){return a.map(function(x){return FAMILY[x];}).filter(Boolean);}
+function baseOf(l){return String(l||'').replace(/\(.*$/,'').replace(/\s+A\/c$/i,'').trim();}
+function ckey(l){return baseOf(l).replace(/\s+/g,'').toUpperCase();}
+var SINGLE=/^(\d{1,2}[A-D]|PREP ?[A-C]|NUR\.? ?[AB])$/i;
+/* A period label can name one class (10A) or a group (12CD, 11A-D, 12). expand() lists the single classes inside it. */
+function expand(label){
+  var b=baseOf(label).replace(/\s+/g,'').toUpperCase(),m=/^(\d{1,2})([A-D\/\-]*)$/.exec(b);
+  if(!m)return [b];
+  var g=m[1],s=m[2],letters;
+  if(!s)letters=['A','B','C','D'];
+  else if(/^[A-D]-[A-D]$/.test(s)){letters=[];for(var c=s.charCodeAt(0);c<=s.charCodeAt(2);c++)letters.push(String.fromCharCode(c));}
+  else letters=s.replace(/[\/\-]/g,'').split('');
+  return letters.map(function(x){return g+x;});
+}
+/* A period is skipped only when every real class inside its label is off. */
+function offCovers(label,offSet,knownC){
+  var codes=expand(label).filter(function(c){return knownC.has(c);});
+  if(!codes.length)codes=expand(label);
+  return codes.every(function(c){return offSet.has(c);});
+}
+
+/* ---------- teachers ---------- */
+function blank40(){var a=[];for(var i=0;i<NP*5;i++)a.push('');return a;}
+function finish(t){
+  var cells=Array.isArray(t.cells)&&t.cells.length===NP*5?t.cells:blank40();
+  t.cells=cells;
+  t.filled=cells.filter(Boolean).length;
+  t.subs=subjectsOf(t.subject);
+  t.status=t.filled===0?'missing':(t.tp>0&&t.filled<t.tp?'partial':'ok');
+  t.known=!!t.confirmed||t.status==='ok';
+  return t;
+}
+function allTeachers(){
+  var out=[],seen={};
+  BASE.teachers.forEach(function(b){
+    seen[b.id]=1;
+    var t=Object.assign({},b,M.ovr[b.id]||{});
+    if(!t.removed)out.push(finish(t));
+  });
+  Object.keys(M.ovr).forEach(function(id){
+    if(seen[id])return;
+    var o=M.ovr[id];
+    if(!o||o.removed||!o.name)return;
+    out.push(finish(Object.assign({id:id,subject:'',ct:'',tp:0,note:''},o)));
+  });
+  return out;
+}
+function byIdMap(TL){var m={};TL.forEach(function(t){m[t.id]=t;});return m;}
+function tnameIn(TL,id){var t=byIdMap(TL)[id];return t?t.name:'—';}
+function allLabels(TL){
+  var s={};
+  TL.forEach(function(t){
+    t.cells.forEach(function(c){if(c){var b=baseOf(c);if(b)s[b]=1;}});
+    if(t.ct&&t.ct!=='NCT'){s[baseOf(t.ct)]=1;}
+  });
+  return Object.keys(s).sort(function(a,b){
+    var na=parseInt(a,10),nb=parseInt(b,10);
+    if(isNaN(na)&&isNaN(nb))return a.localeCompare(b);
+    if(isNaN(na))return -1;if(isNaN(nb))return 1;
+    return na-nb||a.localeCompare(b);
+  });
+}
+
+function fmt(t){var h=Math.floor(t/60),m=t%60;h=((h+11)%12)+1;return h+':'+pad(m);}
+function periodTimes(){
+  var a=String(cfg('start')).split(':').map(Number),t=a[0]*60+a[1],out=[],len=cfg('len');
+  for(var p=1;p<=NP;p++){out.push(fmt(t)+'–'+fmt(t+len));t+=len;if(p===cfg('breakAfter'))t+=cfg('breakLen');}
+  return out;
+}
+
+/* ---------- planner ---------- */
+function ruledFor(label,tid){
+  var k=ckey(label);
+  return Object.keys(M.rules).some(function(id){var r=M.rules[id];return ckey(r.cls)===k&&r.teacher===tid;});
+}
+function score(pl,s,t){
+  var holder=pl.byId[s.t],sc=0;
+  if(holder){
+    if(shares(t.subs,holder.subs))sc+=cfg('sameSubject')?60:6;
+    else if(shares(families(t.subs),families(holder.subs)))sc+=cfg('sameSubject')?20:2;
+  }
+  if(ruledFor(s.label,t.id))sc+=40;
+  var key=ckey(s.label);
+  if(t.ct&&ckey(t.ct)===key)sc+=10;
+  if(pl.teaches[key]&&pl.teaches[key].has(t.id))sc+=4;
+  sc-=(pl.cnt[t.id]||0)*10;
+  sc-=(pl.hist[t.id]||0)*1.5;
+  if(pl.used[s.p-1]&&pl.used[s.p-1].has(t.id))sc-=2;
+  if(pl.used[s.p+1]&&pl.used[s.p+1].has(t.id))sc-=2;
+  return sc;
+}
+function strHash(x){var h=0,i;for(i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return h;}
+function dayLoad(pl,t){var n=0,i;for(i=0;i<NP;i++)if(t.cells[pl.di*NP+i])n++;return n;}
+/* Order two candidates: higher score first. On a tie, the teacher with fewer lessons today goes first, then a rotation that changes with the date so one name is not always first. */
+function rank(pl,s,a,b){
+  var d=score(pl,s,b)-score(pl,s,a);
+  if(d)return d;
+  d=dayLoad(pl,a)-dayLoad(pl,b);
+  if(d)return d;
+  return strHash(pl.date+'|'+s.p+'|'+a.id)-strHash(pl.date+'|'+s.p+'|'+b.id);
+}
+function history(except,TL){
+  var h={};
+  Object.keys(M.days).forEach(function(d){
+    if(d===except)return;
+    plan(d,TL,false).rows.forEach(function(r){if(r.sub)h[r.sub]=(h[r.sub]||0)+1;});
+  });
+  return h;
+}
+function plan(date,TL,useHist){
+  var di=dayIdx(date),rec=getDay(date),byId=byIdMap(TL),p;
+  var offSet=new Set(rec.off||[]),knownC=new Set();
+  if(offSet.size)TL.forEach(function(t){t.cells.forEach(function(l){if(l&&SINGLE.test(baseOf(l)))knownC.add(ckey(l));});});
+  function isOff(lab){return offSet.size>0&&offCovers(lab,offSet,knownC);}
+  var absent=new Set(rec.absent.filter(function(id){return byId[id];}));
+  var max=cfg('maxPerDay');
+  var pl={date:date,di:di,absent:absent,rows:[],skipped:[],busy:{},used:{},cnt:{},hist:{},teaches:{},byId:byId};
+  if(di>4)return pl;
+  for(p=1;p<=NP;p++){pl.busy[p]=new Map();pl.used[p]=new Set();}
+  TL.forEach(function(t){
+    t.cells.forEach(function(lab,i){
+      if(!lab)return;
+      var k=ckey(lab);
+      (pl.teaches[k]=pl.teaches[k]||new Set()).add(t.id);
+      if(Math.floor(i/NP)===di&&!isOff(lab))pl.busy[(i%NP)+1].set(t.id,lab);
+    });
+  });
+  var slots=[];
+  for(p=1;p<=NP;p++){
+    TL.forEach(function(t){
+      if(!absent.has(t.id))return;
+      var lab=t.cells[di*NP+p-1];
+      if(!lab)return;
+      slots.push({p:p,label:lab,t:t.id,key:p+'|'+lab});
+    });
+  }
+  if(offSet.size){
+    slots=slots.filter(function(s){if(isOff(s.label)){pl.skipped.push(s);return false;}return true;});
+  }
+  if(useHist!==false)pl.hist=history(date,TL);
+  var mm={};rec.manual.forEach(function(m){mm[m.k]=m.t;});
+  var pending=[];
+  slots.forEach(function(s){
+    var m=mm[s.key];
+    if(m&&byId[m]){
+      var warn='';
+      if(absent.has(m))warn='This teacher is marked absent';
+      else if(pl.busy[s.p].has(m))warn='Teaching '+pl.busy[s.p].get(m)+' in this period';
+      else if(pl.used[s.p].has(m))warn='Already covering another class in this period';
+      pl.used[s.p].add(m);pl.cnt[m]=(pl.cnt[m]||0)+1;
+      pl.rows.push({p:s.p,label:s.label,t:s.t,key:s.key,sub:m,src:'manual',warn:warn});
+    }else pending.push(s);
+  });
+  pending.forEach(function(s){
+    var holder=byId[s.t];
+    if(holder.protect){pl.rows.push({p:s.p,label:s.label,t:s.t,key:s.key,sub:null,src:'protected',warn:''});return;}
+    var elig=TL.filter(function(t){
+      return !absent.has(t.id)&&t.known&&!pl.busy[s.p].has(t.id)&&!pl.used[s.p].has(t.id)&&(!t.noSub||ruledFor(s.label,t.id));
+    });
+    var pool=elig.filter(function(t){return (pl.cnt[t.id]||0)<max;}),warn='';
+    if(!pool.length&&elig.length){pool=elig;warn='Above the daily limit of '+max+' covers';}
+    if(!pool.length){pl.rows.push({p:s.p,label:s.label,t:s.t,key:s.key,sub:null,src:'none',warn:''});return;}
+    pool.sort(function(a,b){return rank(pl,s,a,b);});
+    var pick=pool[0];
+    pl.used[s.p].add(pick.id);pl.cnt[pick.id]=(pl.cnt[pick.id]||0)+1;
+    pl.rows.push({p:s.p,label:s.label,t:s.t,key:s.key,sub:pick.id,src:'auto',warn:warn});
+  });
+  pl.rows.sort(function(a,b){return a.p-b.p;});
+  return pl;
+}
+function optionsFor(pl,r,TL){
+  var good=[],unk=[];
+  TL.forEach(function(t){
+    if(pl.absent.has(t.id)||pl.busy[r.p].has(t.id))return;
+    if(pl.used[r.p].has(t.id)&&t.id!==r.sub)return;
+    (t.known?good:unk).push(t);
+  });
+  good.sort(function(a,b){return rank(pl,r,a,b);});
+  if(r.sub&&!good.concat(unk).some(function(t){return t.id===r.sub;})){var cur=pl.byId[r.sub];if(cur)good.unshift(cur);}
+  return {good:good,unk:unk};
+}
+function whyText(pl,r){
+  var t=pl.byId[r.sub],h=pl.byId[r.t],parts=[];
+  if(!t||!h)return '';
+  if(shares(t.subs,h.subs))parts.push('Same subject ('+t.subject+')');
+  else if(shares(families(t.subs),families(h.subs)))parts.push('Related subject ('+t.subject+')');
+  if(ruledFor(r.label,t.id))parts.push('Your preference for '+baseOf(r.label));
+  if(t.ct&&ckey(t.ct)===ckey(r.label))parts.push('Class teacher of '+baseOf(r.label));
+  else if(pl.teaches[ckey(r.label)]&&pl.teaches[ckey(r.label)].has(t.id))parts.push('Already teaches this class');
+  parts.push('Free this period');
+  var n=pl.cnt[t.id]||0;
+  if(n>1)parts.push(n+' covers today');
+  return parts.join(' · ');
+}
+function buildText(date,pl,TL){
+  var rec=getDay(date);
+  var names=TL.filter(function(t){return rec.absent.indexOf(t.id)>=0;}).map(function(t){return t.name;});
+  var lines=[cfg('school'),'Substitution arrangement: '+prettyDate(date),'Absent: '+names.join(', ')];
+  if(rec.off.length)lines.push('Classes off: '+rec.off.join(', '));
+  lines.push('');
+  pl.rows.forEach(function(r){
+    lines.push('P'+r.p+' - '+r.label+': '+(r.sub?pl.byId[r.sub].name:'NOT COVERED')+' (for '+pl.byId[r.t].name+')');
+  });
+  lines.push('','- '+cfg('head')+', Time Table Head');
+  return lines.join('\n');
+}
+
+/* ---------- views ---------- */
+function statusBadge(t){
+  if(t.confirmed&&t.status!=='ok')return '<span class="badge ok">Confirmed free</span>';
+  return t.status==='ok'?'<span class="badge ok">Complete</span>':t.status==='partial'?'<span class="badge warn">Partly entered</span>':'<span class="badge bad">Not entered</span>';
+}
+function viewSubs(){
+  var TL=allTeachers(),date=ui.date,di=dayIdx(date),rec=getDay(date);
+  var pl=plan(date,TL),times=periodTimes(),h='';
+  var abs=TL.filter(function(t){return rec.absent.indexOf(t.id)>=0;});
+  h+='<section class="card"><div class="rowflex">'
+    +'<label class="f">Date<input type="date" id="dateIn" data-act="date" value="'+esc(date)+'"></label>'
+    +'<p style="padding-bottom:8px"><b>'+esc(prettyDate(date))+'</b></p></div>';
+  if(di>4)h+='<p class="hint" style="margin-top:10px">The timetable covers Monday to Friday. Pick a weekday.</p>';
+  else{
+    h+='<div style="margin-top:16px"><div class="rowflex"><div style="flex:1 1 220px"><h3>Who is absent?</h3>'
+      +'<p class="hint">Tap a teacher to mark absent. Their periods are rearranged below.</p></div>'
+      +'<label class="f grow" style="max-width:260px">Find teacher<input type="text" id="tsearch" data-act="search" value="'+esc(ui.search)+'" placeholder="Name or subject" autocomplete="off"></label></div>'
+      +'<div class="chips absent" id="chips">';
+    TL.forEach(function(t){
+      var on=rec.absent.indexOf(t.id)>=0,key=(t.name+' '+t.subject).toLowerCase();
+      var hide=ui.search&&key.indexOf(ui.search.toLowerCase())<0;
+      h+='<button class="chip" data-act="toggleAbsent" data-id="'+esc(t.id)+'" data-key="'+esc(key)+'" aria-pressed="'+on+'"'+(hide?' hidden':'')+'>'+esc(t.name)+' <small>'+esc(t.subject||'—')+'</small></button>';
+    });
+    h+='</div></div>';
+    var singles=allLabels(TL).filter(function(l){return SINGLE.test(l);}),grades=[];
+    singles.forEach(function(l){var g=parseInt(l,10);if(!isNaN(g)&&grades.indexOf(g)<0)grades.push(g);});
+    h+='<div style="margin-top:18px"><h3>Any classes off today?</h3>'
+      +'<p class="hint">Tick a class that has no lessons today (holiday, exam, trip). No substitute is arranged for it, even if its teacher is absent.</p>'
+      +'<div class="chips offc">';
+    singles.forEach(function(l){h+='<button class="chip" data-act="toggleOff" data-c="'+esc(ckey(l))+'" aria-pressed="'+(rec.off.indexOf(ckey(l))>=0)+'">'+esc(l)+'</button>';});
+    h+='</div>';
+    if(grades.length){
+      h+='<div class="chips">';
+      grades.forEach(function(g){h+='<button class="btn ghost small" data-act="gradeOff" data-g="'+g+'">Whole Std '+g+'</button>';});
+      h+='</div>';
+    }
+    h+='</div>';
+  }
+  h+='</section>';
+  if(di>4)return h;
+
+  var unknown=TL.filter(function(t){return !t.known;});
+  if(unknown.length)h+='<div class="notice"><p><b>'+unknown.length+' of '+TL.length+' teachers have no complete timetable yet,</b> so they are not picked automatically. Enter their periods and they join the pool.</p><button class="btn ghost small" data-go="timetable">Open Timetables</button></div>';
+
+  var total=pl.rows.length,covered=pl.rows.filter(function(r){return r.sub;}).length,need=total-covered;
+  if(!abs.length){
+    h+='<section class="card empty"><h2>Everyone is present</h2><p>Mark a teacher as absent above and the substitutes appear here, period by period.</p></section>';
+    return h;
+  }
+  h+='<div class="summary"><div><b>'+abs.length+'</b><span>absent</span></div><div><b>'+total+'</b><span>classes to cover</span></div>'
+    +'<div><b>'+covered+'</b><span>covered</span></div>'+(need?'<div class="need"><b>'+need+'</b><span>need your decision</span></div>':'')+'</div>';
+
+  abs.forEach(function(t){
+    var rows=pl.rows.filter(function(r){return r.t===t.id;}),byP={},strip='',free=[],p;
+    var skip=pl.skipped.filter(function(s){return s.t===t.id;});
+    var items=rows.concat(skip.map(function(s){return {p:s.p,label:s.label,off:true};})).sort(function(a,b){return a.p-b.p;});
+    items.forEach(function(r){byP[r.p]=1;});
+    for(p=1;p<=NP;p++){
+      strip+='<span class="pc'+(byP[p]?' on':'')+'" title="Period '+p+(byP[p]?' (teaching)':' (free)')+'">'+p+'</span>';
+      if(!byP[p])free.push('P'+p);
+    }
+    h+='<section class="card tcard"><div class="thead"><div><h3>'+esc(t.name)+'</h3><p class="hint">'+esc(t.subject||'Subject not set')+' · '+rows.length+' period'+(rows.length===1?'':'s')+' today'
+      +(t.protect?' · <span class="badge warn">Specialist</span>':'')+'</p></div><div class="strip" aria-label="Periods taught today">'+strip+'</div></div><div class="tbody">';
+    if(!items.length){
+      if(t.status==='missing')h+='<div style="padding:14px 0"><p class="hint">No periods are entered for '+esc(t.name)+' yet, so the planner cannot see what to cover.</p><button class="btn small" style="margin-top:10px" data-act="editT" data-id="'+esc(t.id)+'">Enter this timetable</button></div>';
+      else h+='<p class="hint" style="padding:14px 0">No classes today, so nothing to arrange.</p>';
+    }
+    items.forEach(function(r){
+      if(r.off){
+        h+='<div class="row"><div class="pcell"><span class="pno">P'+r.p+'</span><span class="ptime">'+esc(times[r.p-1])+'</span></div>'
+          +'<div class="rclass">'+esc(r.label)+'</div><div class="rsub"><div class="line1"><span class="badge off">Class off</span></div>'
+          +'<p class="why">No cover needed. This class has no lessons today.</p></div></div>';
+        return;
+      }
+      var o=optionsFor(pl,r,TL);
+      function opt(x){return '<option value="'+esc(x.id)+'"'+(x.id===r.sub?' selected':'')+'>'+esc(x.name)+' · '+esc(x.subject||'—')+' · '+(pl.cnt[x.id]||0)+' today'+(x.noSub?' · not a substitute':'')+'</option>';}
+      var sel='<select data-act="setsub" data-key="'+esc(r.key)+'" aria-label="Substitute for '+esc(t.name)+', period '+r.p+', class '+esc(r.label)+'">';
+      if(!r.sub)sel+='<option value="" selected disabled>Choose a substitute…</option>';
+      sel+=o.good.map(opt).join('');
+      if(o.unk.length)sel+='<optgroup label="Timetable not entered, availability unknown">'+o.unk.map(opt).join('')+'</optgroup>';
+      if(r.src==='manual')sel+='<option value="__auto">Back to automatic</option>';
+      sel+='</select>';
+      var b=r.src==='auto'?['ok','Automatic']:r.src==='manual'?['mine','Your choice']:r.src==='protected'?['warn','Needs your decision']:['bad','No free teacher'];
+      var why='';
+      if(r.src==='auto'||r.src==='manual')why=whyText(pl,r);
+      else if(r.src==='protected')why='Specialist teacher: nobody is assigned automatically. Choose someone, or leave this class uncovered.';
+      else why='Every teacher with a known timetable is busy or absent in this period. Choose someone, or enter more timetables.';
+      h+='<div class="row"><div class="pcell"><span class="pno">P'+r.p+'</span><span class="ptime">'+esc(times[r.p-1])+'</span></div>'
+        +'<div class="rclass">'+esc(r.label)+'</div><div class="rsub"><div class="line1">'+sel+'<span class="badge '+b[0]+'">'+b[1]+'</span></div>'
+        +'<p class="why'+(r.warn?' bad':'')+'">'+esc(r.warn?('Check: '+r.warn):why)+'</p></div></div>';
+    });
+    if(items.length&&free.length)h+='<p class="hint" style="padding:8px 0 4px">Free periods: '+free.join(', ')+'</p>';
+    if(rows.length&&t.status==='partial')h+='<p class="hint" style="padding:4px 0 8px">Only '+t.filled+' of '+t.tp+' weekly periods are entered for this teacher, so some classes may be missing here.</p>';
+    h+='</div></section>';
+  });
+
+  var by={};
+  pl.rows.forEach(function(r){if(r.sub){(by[r.sub]=by[r.sub]||[]).push('P'+r.p+' '+r.label);}});
+  var ids=Object.keys(by).sort(function(a,b){return pl.byId[a].name.localeCompare(pl.byId[b].name);});
+  if(ids.length){
+    h+='<section class="card"><h3>Cover duty by teacher</h3><p class="hint">What each substitute has been given today.</p><div class="duty">';
+    ids.forEach(function(id){h+='<div><b>'+esc(pl.byId[id].name)+'</b><span>'+esc(by[id].join(', '))+'</span></div>';});
+    h+='</div></section>';
+  }
+  h+='<section class="card"><h3>Message for the staff group</h3><p class="hint" style="margin-bottom:10px">Copy this and send it on WhatsApp or put it on the notice board.</p>'
+    +'<textarea id="shareText" readonly rows="'+Math.min(14,pl.rows.length+6)+'">'+esc(buildText(date,pl,TL))+'</textarea>'
+    +'<div class="rowflex" style="margin-top:10px"><button class="btn" data-act="copytext">Copy message</button>'
+    +'<button class="btn ghost" data-act="clearDay">Reset this day</button></div></section>';
+  return h;
+}
+
+function gridHtml(t){
+  var times=periodTimes(),h='<div class="tablewrap"><table><thead><tr><th>Day</th>',p,d;
+  for(p=1;p<=NP;p++)h+='<th>P'+p+'<small>'+esc(times[p-1])+'</small></th>';
+  h+='</tr></thead><tbody>';
+  for(d=0;d<5;d++){
+    h+='<tr><th>'+DAYS[d]+'</th>';
+    for(p=1;p<=NP;p++){
+      var i=d*NP+p-1;
+      h+='<td><input class="cellin" type="text" list="classList" maxlength="16" autocomplete="off" data-act="cell" data-i="'+i+'" value="'+esc(t.cells[i])+'" aria-label="'+DAYS[d]+' period '+p+'"></td>';
+    }
+    h+='</tr>';
+  }
+  return h+'</tbody></table></div>';
+}
+function metaText(t){
+  return 'Periods entered: '+t.filled+(t.tp>0?' of '+t.tp+' a week':'')+'. Leave a cell empty for a free period.';
+}
+function viewTT(){
+  var TL=allTeachers(),h='',labels=allLabels(TL);
+  if(!byIdMap(TL)[ui.ttTeacher])ui.ttTeacher=TL.length?TL[0].id:'';
+  if(!ui.ttClass||labels.indexOf(ui.ttClass)<0)ui.ttClass=labels[0]||'';
+  var miss=TL.filter(function(t){return t.status==='missing';}).length;
+  h+='<div class="notice info"><p>Sample timetable with random periods. '+(TL.length-miss)+' of '+TL.length+' teachers have periods entered. Fill the rest here. Changes save automatically'+(mode==='db'?' for everyone with access':'')+', with no redeploy.</p></div>';
+  h+=impCard();
+  h+='<section class="card"><div class="seg" role="group" aria-label="Timetable view">'
+    +'<button data-act="ttmode" data-m="teacher" aria-pressed="'+(ui.ttMode==='teacher')+'">Edit by teacher</button>'
+    +'<button data-act="ttmode" data-m="class" aria-pressed="'+(ui.ttMode==='class')+'">View by class</button>'
+    +'<button data-act="ttmode" data-m="checks" aria-pressed="'+(ui.ttMode==='checks')+'">Things to check</button></div></section>';
+  h+='<datalist id="classList">'+labels.map(function(l){return '<option value="'+esc(l)+'">';}).join('')+'</datalist>';
+
+  if(ui.ttMode==='teacher'){
+    h+='<section class="card"><div class="rowflex"><div style="flex:1 1 220px"><h3>Pick a teacher</h3><p class="hint">Red means no periods entered, yellow means partly entered, green means complete.</p></div>'
+      +'<label class="f grow" style="max-width:260px">Find teacher<input type="text" id="ttsearch" data-act="tsearch" value="'+esc(ui.tsearch)+'" placeholder="Name or subject" autocomplete="off"></label></div><div class="chips" id="roster">';
+    TL.forEach(function(t){
+      var key=(t.name+' '+t.subject).toLowerCase(),hide=ui.tsearch&&key.indexOf(ui.tsearch.toLowerCase())<0;
+      var st=t.confirmed&&t.status!=='ok'?'ok':t.status;
+      h+='<button class="chip" data-act="pickT" data-id="'+esc(t.id)+'" data-key="'+esc(key)+'" aria-pressed="'+(t.id===ui.ttTeacher)+'"'+(hide?' hidden':'')+'><span class="dot '+st+'"></span>'+esc(t.name)+' <small>'+t.filled+(t.tp>0?'/'+t.tp:'')+'</small></button>';
+    });
+    h+='</div></section>';
+    var t=byIdMap(TL)[ui.ttTeacher];
+    if(t){
+      h+='<section class="card"><div class="rowflex" style="justify-content:space-between"><div><h2>'+esc(t.name)+'</h2><p class="hint">'+esc(t.subject||'Subject not set')+(t.ct&&t.ct!=='NCT'?' · Class teacher of '+esc(t.ct):'')+'</p></div>'+statusBadge(t)+'</div>'
+        +gridHtml(t)+'<p class="hint" id="gridMeta" style="margin-top:10px">'+esc(metaText(t))+'</p>'
+        +'<div class="rowflex" style="margin-top:12px"><label class="chk"><input type="checkbox" data-act="confirmed"'+(t.confirmed?' checked':'')+'><span>Blank periods are really free. Use this teacher as a substitute even if the timetable is not full.</span></label></div>'
+        +'<div class="rowflex" style="margin-top:12px"><button class="btn ghost small" data-act="copyMon">Copy Monday to all days</button>'
+        +(ui.armClear?'<button class="btn danger small" data-act="clearGrid">Yes, clear all periods</button>':'<button class="btn ghost small" data-act="armClear">Clear all periods</button>')+'</div></section>';
+    }
+  }else if(ui.ttMode==='class'){
+    var cls=ui.ttClass,ck=ckey(cls),ctT=TL.filter(function(x){return x.ct&&ckey(x.ct)===ck;});
+    h+='<section class="card"><div class="rowflex"><label class="f">Class<select id="ttclass" data-act="ttclass">'+labels.map(function(l){return '<option'+(l===cls?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></label>'
+      +'<p class="hint" style="padding-bottom:8px">'+(ctT.length?'Class teacher: '+esc(ctT.map(function(x){return x.name;}).join(', ')):'No class teacher listed')+'</p></div>'
+      +'<p class="hint" style="margin-top:8px">Who teaches this class in each period, taken from the teacher timetables. Red cells have more than one teacher at the same time.</p>';
+    var times=periodTimes(),p,d;
+    h+='<div class="tablewrap"><table><thead><tr><th>Day</th>';
+    for(p=1;p<=NP;p++)h+='<th>P'+p+'<small>'+esc(times[p-1])+'</small></th>';
+    h+='</tr></thead><tbody>';
+    for(d=0;d<5;d++){
+      h+='<tr><th>'+DAYS[d]+'</th>';
+      for(p=1;p<=NP;p++){
+        var who=TL.filter(function(x){var l=x.cells[d*NP+p-1];return l&&ckey(l)===ck;});
+        var bad=who.length>1&&SINGLE.test(baseOf(cls));
+        h+='<td class="cellname'+(bad?' clash':'')+'">'+(who.length?esc(who.map(function(x){return x.name;}).join(' / ')):'<span class="hint">—</span>')+'</td>';
+      }
+      h+='</tr>';
+    }
+    h+='</tbody></table></div></section>';
+  }else{
+    var clashes=[],d2,p2;
+    for(d2=0;d2<5;d2++)for(p2=0;p2<NP;p2++){
+      var map={};
+      TL.forEach(function(x){var l=x.cells[d2*NP+p2];if(l&&SINGLE.test(baseOf(l))){(map[ckey(l)]=map[ckey(l)]||[]).push(x.name);}});
+      Object.keys(map).forEach(function(k){if(map[k].length>1)clashes.push(DAYS[d2]+' P'+(p2+1)+': class '+k+' has '+map[k].join(' and '));});
+    }
+    var partial=TL.filter(function(x){return x.status==='partial';});
+    var missing=TL.filter(function(x){return x.status==='missing';});
+    h+='<section class="card"><h3>Teachers with no periods entered ('+missing.length+')</h3><p class="hint">They cannot be used as substitutes, and their own classes cannot be moved, until you enter their timetable.</p>';
+    h+=missing.length?'<div class="chips">'+missing.map(function(x){return '<button class="chip" data-act="editT" data-id="'+esc(x.id)+'"><span class="dot missing"></span>'+esc(x.name)+' <small>'+esc(x.subject||'—')+'</small></button>';}).join('')+'</div>':'<p class="hint" style="margin-top:8px">None. Every teacher has periods entered.</p>';
+    h+='</section><section class="card"><h3>Entered fewer periods than the weekly target ('+partial.length+')</h3>';
+    h+=partial.length?'<ul class="list">'+partial.map(function(x){return '<li>'+esc(x.name)+': '+x.filled+' of '+x.tp+' <button class="btn ghost small" data-act="editT" data-id="'+esc(x.id)+'">Open</button></li>';}).join('')+'</ul>':'<p class="hint" style="margin-top:8px">None.</p>';
+    h+='</section><section class="card"><h3>Same class, same time, two teachers ('+clashes.length+')</h3><p class="hint">Sometimes right (a lab or split class), sometimes a typing slip. Worth a quick look.</p>';
+    h+=clashes.length?'<ul class="list">'+clashes.slice(0,60).map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+(clashes.length>60?'<li>…and '+(clashes.length-60)+' more</li>':'')+'</ul>':'<p class="hint" style="margin-top:8px">None found.</p>';
+    h+='</section>';
+  }
+  return h;
+}
+
+function viewTeachers(){
+  var TL=allTeachers(),pl=history('',TL),labels=allLabels(TL);
+  var h='<section class="card"><h2>Teachers</h2><p class="hint">Two switches change how the planner treats a teacher.</p>'
+    +'<p class="hint"><b>Specialist</b>: when this teacher is absent, nobody is assigned automatically (lab, music, games). You decide.<br>'
+    +'<b>Not a substitute</b>: never used to cover for others (exam in-charge, coordinator). You can still choose them yourself, or set a class preference.</p>'
+    +'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Subject</th><th>Class teacher of</th><th>Periods / week</th><th>Timetable</th><th>Specialist</th><th>Not a substitute</th><th>Covers so far</th><th></th></tr></thead><tbody>';
+  TL.forEach(function(t){
+    var id=esc(t.id);
+    h+='<tr><td><input class="inl" type="text" data-act="tfield" data-f="name" data-id="'+id+'" value="'+esc(t.name)+'" aria-label="Name"></td>'
+      +'<td><input class="inl" type="text" data-act="tfield" data-f="subject" data-id="'+id+'" value="'+esc(t.subject)+'" aria-label="Subject"></td>'
+      +'<td><input class="inl" type="text" style="min-width:70px" data-act="tfield" data-f="ct" data-id="'+id+'" value="'+esc(t.ct==='NCT'?'':t.ct)+'" aria-label="Class teacher of"></td>'
+      +'<td><input class="inl" type="number" min="0" max="48" style="min-width:64px" data-act="tfield" data-f="tp" data-id="'+id+'" value="'+(t.tp||0)+'" aria-label="Periods per week"></td>'
+      +'<td>'+statusBadge(t)+'</td>'
+      +'<td><input type="checkbox" data-act="tflag" data-f="protect" data-id="'+id+'"'+(t.protect?' checked':'')+' aria-label="Specialist"></td>'
+      +'<td><input type="checkbox" data-act="tflag" data-f="noSub" data-id="'+id+'"'+(t.noSub?' checked':'')+' aria-label="Not a substitute"></td>'
+      +'<td class="num">'+(pl[t.id]||0)+'</td>'
+      +'<td>'+(ui.delT===t.id?'<button class="btn danger small" data-act="delT" data-id="'+id+'">Confirm remove</button>':'<button class="btn ghost small" data-act="delT" data-id="'+id+'">Remove</button>')+'</td></tr>';
+  });
+  h+='</tbody></table></div>'
+    +'<form data-form="addT" class="rowflex" style="margin-top:14px">'
+    +'<label class="f grow">Name<input type="text" name="name" required placeholder="Mrs. Example Kumari"></label>'
+    +'<label class="f grow">Subject<input type="text" name="subject" placeholder="Mathematics"></label>'
+    +'<label class="f">Class teacher of<input type="text" name="ct" maxlength="8" placeholder="8B" style="width:110px"></label>'
+    +'<button class="btn" type="submit">Add teacher</button></form></section>';
+  h+='<section class="card"><h2>Class preferences</h2><p class="hint">Target a teacher for a class. When someone teaching that class is absent, this teacher is tried first, if free. To choose a teacher for one day only, use the dropdown on the Substitutions page.</p>';
+  var ids=Object.keys(M.rules);
+  if(!ids.length)h+='<p class="hint" style="margin-top:10px">No preferences set.</p>';
+  ids.forEach(function(id){
+    var r=M.rules[id];
+    h+='<div class="rule"><span><b>'+esc(r.cls)+'</b> → '+esc(tnameIn(TL,r.teacher))+'</span><button class="btn ghost small" data-act="delR" data-id="'+esc(id)+'">Remove</button></div>';
+  });
+  h+='<form data-form="addR" class="rowflex" style="margin-top:14px"><label class="f">Class<select name="cls">'+labels.map(function(c){return '<option>'+esc(c)+'</option>';}).join('')+'</select></label>'
+    +'<label class="f grow">Teacher<select name="teacher">'+TL.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>';}).join('')+'</select></label>'
+    +'<button class="btn" type="submit">Add preference</button></form></section>';
+  return h;
+}
+
+function viewSettings(){
+  function num(f,label,min,max){return '<label class="f">'+label+'<input type="number" data-act="set" data-f="'+f+'" min="'+min+'" max="'+max+'" value="'+cfg(f)+'" style="width:110px"></label>';}
+  var h='<section class="card"><h2>School settings</h2><div class="rowflex" style="margin-top:10px">'
+    +'<label class="f grow">School name<input type="text" data-act="set" data-f="school" value="'+esc(cfg('school'))+'"></label>'
+    +'<label class="f grow">Time Table Head<input type="text" data-act="set" data-f="head" value="'+esc(cfg('head'))+'"></label></div>'
+    +'<div class="rowflex" style="margin-top:14px"><label class="f">First bell<input type="time" data-act="set" data-f="start" value="'+esc(cfg('start'))+'"></label>'
+    +num('len','Minutes per period',20,90)+num('breakAfter','Break after period',0,8)+num('breakLen','Break minutes',0,60)+num('maxPerDay','Max covers per teacher per day',1,8)+'</div>'
+    +'<div style="margin-top:16px"><label class="chk"><input type="checkbox" data-act="setflag" data-f="sameSubject"'+(cfg('sameSubject')?' checked':'')+'><span><b>Prefer a teacher of the same subject.</b> When a teacher is absent, the planner first looks for a free teacher of that subject, then a related one (Physics, Chemistry and Biology are related), then anyone free.</span></label></div></section>';
+  h+='<section class="card"><h2>Where your changes are saved</h2><p class="hint" style="margin-top:6px">'
+    +(mode==='db'?'Changes are saved on the page itself and shared with everyone who has edit access. Nothing needs to be uploaded or redeployed.'
+      :mode==='local'?'Shared saving is not available in this window, so changes are saved in this browser only. Open the page from the Claude link to save for everyone.'
+      :'Connecting…')+'</p></section>';
+  h+='<section class="card"><h2>Undo all edits</h2><p class="hint">Removes every change made on this page (timetable edits, absences, preferences, settings) and goes back to the sample timetable.</p>'
+    +'<div class="rowflex" style="margin-top:10px">'+(ui.armReset?'<button class="btn danger" data-act="reset">Yes, undo everything</button>':'<button class="btn ghost" data-act="armreset">Undo all edits</button>')+'</div></section>';
+  return h;
+}
+
+var VIEWS={subs:viewSubs,timetable:viewTT,teachers:viewTeachers,settings:viewSettings};
+var SAFE={date:1,search:1,tsearch:1,ttmode:1,ttclass:1,pickT:1,copytext:1,editT:1};
+function ro(){return !canWrite||mode==='loading';}
+function render(){
+  $('#schoolName').textContent=cfg('school');
+  $('#headLine').textContent='Daily substitution arrangement · Time Table Head: '+cfg('head');
+  var pill=$('#modePill');
+  pill.className='pill'+(mode==='db'&&canWrite?' ok':mode==='local'?' warn':'');
+  pill.textContent=mode==='loading'?'Connecting…':!canWrite?'View only':mode==='db'?'Saved for everyone':'Saved on this device only';
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.setAttribute('aria-selected',String(b.dataset.tab===ui.tab));});
+  var v=$('#view');
+  v.innerHTML=VIEWS[ui.tab]();
+  if(ro()){
+    Array.prototype.forEach.call(v.querySelectorAll('[data-act],form input,form select,form button'),function(el){
+      if(!SAFE[el.dataset&&el.dataset.act])el.disabled=true;
+    });
+  }
+}
+function focusInside(){var a=document.activeElement;return !!a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);}
+function softRender(){if(focusInside()){dirty=true;return;}render();}
+
+var tmr;
+function toast(m){var el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(tmr);tmr=setTimeout(function(){el.hidden=true;},3800);}
+function copyText(text,ta){
+  var done=function(){toast('Copied');};
+  var fail=function(){if(ta){ta.focus();ta.select();}toast('Select the text and copy it by hand.');};
+  try{navigator.clipboard.writeText(text).then(done,fail);}catch(e){fail();}
+}
+function setTab(t){ui.tab=t;ui.delT=null;ui.armClear=false;ui.armReset=false;render();window.scrollTo(0,0);}
+
+/* ---------- Excel import ---------- */
+var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+var IMP_SUBJ={'acc./b.st.':'Accountancy / Business Studies','b.st/geo.':'Business Studies / Geography','b.st.':'Business Studies','biology':'Biology','chemistry':'Chemistry','computer':'Computer','dance':'Dance',
+  'economics':'Economics','english':'English','fine arts':'Fine Arts','geography':'Geography','georaphy':'Geography','hindi':'Hindi','hist./civ.':'History / Civics','lab. asst.':'Lab Assistant',
+  'librarian':'Library','library':'Library','maths':'Maths','music':'Music','p.ed.':'Physical Education','physics':'Physics','snkkrit':'Sanskrit','sanskrit':'Sanskrit','std. iii-v':'Primary (III–V)','-':''};
+function loadXLSX(cb){
+  if(window.XLSX)return cb(true);
+  var el=document.createElement('script');
+  el.src=XLSX_URL;el.onload=function(){cb(!!window.XLSX);};el.onerror=function(){cb(false);};
+  document.head.appendChild(el);
+}
+function impLabel(v){
+  if(v==null)return '';
+  var s2=String(v).replace(/\s+/g,' ').trim();
+  if(!s2)return '';
+  s2=s2.replace(/^prep\s*([abc])$/i,function(m,x){return 'Prep '+x.toUpperCase();});
+  s2=s2.replace(/^(\d{1,2}[A-D])\s+A\/c$/i,'$1(A/c)');
+  s2=s2.replace(/\(Gk\/MS$/i,'(GK/MS)');
+  return s2.slice(0,16);
+}
+/* Reads one sheet laid out like "Time Table 6-12.": a header row with Monday..Friday (8 periods under each) and one row per teacher. Returns null when the sheet is not a timetable. */
+function parseSheet(ws){
+  var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),hr=-1,i,j,k;
+  for(i=0;i<Math.min(rows.length,20)&&hr<0;i++){
+    var r0=rows[i]||[];
+    for(j=0;j<r0.length;j++){if(typeof r0[j]==='string'&&r0[j].trim().toLowerCase()==='monday'){hr=i;break;}}
+  }
+  if(hr<0)return null;
+  var head=rows[hr]||[],dayCols=[];
+  ['monday','tuesday','wednesday','thursday','friday'].forEach(function(n){
+    var c=-1;for(k=0;k<head.length;k++){if(typeof head[k]==='string'&&head[k].trim().toLowerCase()===n){c=k;break;}}
+    dayCols.push(c);
+  });
+  if(dayCols.some(function(c){return c<0;}))return null;
+  function findCol(re){for(var q=0;q<head.length;q++){if(typeof head[q]==='string'&&re.test(head[q].trim()))return q;}return -1;}
+  var nameCol=findCol(/^class\s*teacher$/i);
+  if(nameCol<0)return null;
+  var clsCol=findCol(/^class$/i),subjCol=findCol(/^subject$/i),tpCol=-1;
+  for(k=0;k<head.length;k++)if(typeof head[k]==='string'&&/^tp$/i.test(head[k].trim()))tpCol=k;
+  var out=[];
+  for(i=hr+1;i<rows.length;i++){
+    var row=rows[i]||[],nm=row[nameCol];
+    if(typeof nm!=='string')continue;
+    nm=nm.replace(/\s+/g,' ').trim();
+    if(nm.length<2||/^column\d+$/i.test(nm))continue;
+    var cells=[],filled=0,d,p;
+    for(d=0;d<5;d++)for(p=0;p<NP;p++){var l=impLabel(row[dayCols[d]+p]);cells.push(l);if(l)filled++;}
+    var cls=clsCol>=0?row[clsCol]:'';
+    cls=typeof cls==='string'?cls.replace(/\s+/g,' ').trim():(cls==null?'':String(cls));
+    if(/^(nct|-|co)$/i.test(cls))cls='';
+    var sj=subjCol>=0?row[subjCol]:'';
+    sj=typeof sj==='string'?sj.replace(/\s+/g,' ').trim():'';
+    var tp=tpCol>=0?Number(row[tpCol]):0,key=sj.toLowerCase();
+    out.push({name:nm,ct:cls,subject:IMP_SUBJ[key]!==undefined?IMP_SUBJ[key]:sj,tp:isFinite(tp)?Math.max(0,Math.round(tp)):0,cells:cells,filled:filled});
+  }
+  return out.length?{teachers:out,hasCls:clsCol>=0}:null;
+}
+var TITLES=/\b(mr|mrs|ms|miss|dr|sir|madam|smt|shri)\b/g;
+function normName(s2){return String(s2||'').toLowerCase().replace(/[^a-z\s]/g,' ').replace(TITLES,' ').replace(/\s+/g,' ').trim();}
+function rawTeachers(){
+  var out=[],seen={};
+  BASE.teachers.forEach(function(b){seen[b.id]=1;out.push(Object.assign({},b,M.ovr[b.id]||{}));});
+  Object.keys(M.ovr).forEach(function(id){if(!seen[id]&&M.ovr[id]&&M.ovr[id].name)out.push(Object.assign({id:id},M.ovr[id]));});
+  return out;
+}
+/* true when a is a short form of b, like "pd" for "prasad" or "kr" for "kumar" */
+function abbrOf(a,b){
+  if(a.length<2||a.length>=b.length||a.charAt(0)!==b.charAt(0)||a.charAt(a.length-1)!==b.charAt(b.length-1))return false;
+  var i=0,j;for(j=0;j<b.length&&i<a.length;j++)if(b.charAt(j)===a.charAt(i))i++;
+  return i===a.length;
+}
+function matchTeacher(pool,name,used){
+  var n=normName(name),i;
+  for(i=0;i<pool.length;i++){if(!used[pool[i].id]&&normName(pool[i].name)===n)return {id:pool[i].id,how:'name'};}
+  var tk=n.split(' '),cands=[];
+  if(tk.length<2)return null;
+  pool.forEach(function(t){
+    if(used[t.id])return;
+    var a=normName(t.name).split(' ');
+    if(a.length<2||a[0]!==tk[0])return;
+    var x=a[a.length-1],y=tk[tk.length-1];
+    if(x===y||(x.length>=2&&y.length>=2&&(x.indexOf(y)===0||y.indexOf(x)===0))||abbrOf(x,y)||abbrOf(y,x))cands.push(t);
+  });
+  return cands.length===1?{id:cands[0].id,how:'similar'}:null;
+}
+function buildPreview(sheet){
+  var pool=rawTeachers(),used={},rows=[],byId={};
+  pool.forEach(function(t){byId[t.id]=t;});
+  sheet.teachers.forEach(function(ft){
+    var m=matchTeacher(pool,ft.name,used),changed=ft.filled,old=null,i;
+    if(m){
+      used[m.id]=1;old=byId[m.id];
+      var oc=Array.isArray(old.cells)&&old.cells.length===NP*5?old.cells:blank40();
+      changed=0;for(i=0;i<NP*5;i++)if((oc[i]||'')!==ft.cells[i])changed++;
+    }
+    rows.push({ft:ft,id:m?m.id:null,how:m?m.how:'new',changed:changed,oldName:old?old.name:''});
+  });
+  var missing=pool.filter(function(t){return !used[t.id]&&!t.removed;});
+  return {rows:rows,missing:missing};
+}
+function impSheet(){var im=ui.imp;return im?(im.sheets.filter(function(x){return x.name===im.sheet;})[0]||im.sheets[0]):null;}
+function impCard(){
+  var h='<section class="card"><h2>Update the whole timetable from Excel</h2>'
+    +'<p class="hint" style="margin-top:4px">Upload your timetable file in the same layout as before: a row with Monday to Friday (8 periods each), then one row per teacher with Class, Class Teacher, Subject and TP. You will see what changes before anything is saved.</p>';
+  if(ui.impMsg)h+='<div class="notice" style="margin-top:12px"><p>'+esc(ui.impMsg)+'</p></div>';
+  var im=ui.imp;
+  if(!im){
+    return h+'<label class="dropzone" style="margin-top:12px"><span><b>Choose your Excel file</b> or drop it here</span><span class="hint">.xlsx, .xls or .csv</span>'
+      +'<input type="file" id="impFile" data-act="pickfile" accept=".xlsx,.xls,.csv"></label></section>';
+  }
+  var sheet=impSheet(),pv=buildPreview(sheet),newN=0,matched=0,cells=0;
+  pv.rows.forEach(function(r){if(r.id)matched++;else newN++;cells+=r.changed;});
+  var clearN=im.clearMissing?pv.missing.filter(function(t){return Array.isArray(t.cells)&&t.cells.some(Boolean);}).length:0;
+  var nothing=cells===0&&newN===0&&clearN===0;
+  h+='<div class="rowflex" style="margin-top:12px"><p style="padding-bottom:8px"><b>'+esc(im.file)+'</b></p>';
+  if(im.sheets.length>1)h+='<label class="f">Sheet in the file<select data-act="impsheet">'+im.sheets.map(function(x){return '<option'+(x.name===im.sheet?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></label>';
+  h+='</div><div class="summary" style="margin-top:12px"><div><b>'+sheet.teachers.length+'</b><span>teachers in the file</span></div><div><b>'+matched+'</b><span>already on this page</span></div>'
+    +'<div><b>'+newN+'</b><span>new</span></div><div'+(cells?' class="need"':'')+'><b>'+cells+'</b><span>periods will change</span></div></div>';
+  h+='<div class="tablewrap scroll"><table><thead><tr><th>Teacher in the file</th><th>Matches</th><th>Periods</th><th>Change</th></tr></thead><tbody>';
+  pv.rows.forEach(function(r){
+    var m=r.id?(r.how==='similar'?'<span class="badge warn">Similar: '+esc(r.oldName)+'</span>':'<span class="badge ok">Same teacher</span>'):'<span class="badge mine">New teacher</span>';
+    h+='<tr><td>'+esc(r.ft.name)+'</td><td>'+m+'</td><td class="num">'+r.ft.filled+'</td><td class="num">'+(r.changed?r.changed+' periods':'—')+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  if(pv.missing.length){
+    h+='<p class="hint" style="margin-top:12px">On this page but not in the file ('+pv.missing.length+'): '+esc(pv.missing.map(function(t){return t.name;}).join(', '))+'.</p>'
+      +'<label class="chk" style="margin-top:8px"><input type="checkbox" data-act="impclear"'+(im.clearMissing?' checked':'')+'><span>Clear the periods of these teachers too. Leave this off to keep them as they are.</span></label>';
+  }
+  if(nothing)h+='<p class="hint" style="margin-top:12px">The file matches what is already on this page. Nothing to update.</p>';
+  h+='<div class="rowflex" style="margin-top:14px"><button class="btn" data-act="impapply"'+(nothing?' disabled':'')+'>Apply to timetable</button><button class="btn ghost" data-act="impcancel">Cancel</button></div></section>';
+  return h;
+}
+function handleFile(f){
+  ui.imp=null;ui.impMsg='Reading '+f.name+'…';render();
+  loadXLSX(function(ok){
+    if(!ok){ui.impMsg='Could not load the Excel reader. Check the internet connection and try again.';render();return;}
+    var fr=new FileReader();
+    fr.onerror=function(){ui.impMsg='Could not open that file.';render();};
+    fr.onload=function(){
+      try{
+        var wb=XLSX.read(fr.result,{type:'array'}),sheets=[];
+        wb.SheetNames.forEach(function(n){var r=parseSheet(wb.Sheets[n]);if(r)sheets.push({name:n,teachers:r.teachers,hasCls:r.hasCls});});
+        if(!sheets.length){ui.impMsg='No timetable found in that file. It needs a row with Monday to Friday and a "Class Teacher" column, like your "Time Table 6-12." sheet.';render();return;}
+        ui.imp={file:f.name,sheets:sheets,sheet:sheets[0].name,clearMissing:false};ui.impMsg='';render();
+      }catch(e){ui.impMsg='Could not read that file. Save it as .xlsx and try again.';render();}
+    };
+    fr.readAsArrayBuffer(f);
+  });
+}
+function applyImport(){
+  var im=ui.imp;if(!im)return;
+  var sheet=impSheet(),pv=buildPreview(sheet),pool=rawTeachers(),byId={},used={},seq=Date.now().toString(36),changedT=0,added=0,cleared=0;
+  pool.forEach(function(t){byId[t.id]=t;});
+  pv.rows.forEach(function(r,idx){
+    var ft=r.ft;
+    if(r.id){
+      used[r.id]=1;
+      var cur=byId[r.id],patch={},dirty=false;
+      if(r.changed>0){patch.cells=ft.cells;dirty=true;}
+      if(cur.removed){patch.removed=false;dirty=true;}
+      if(ft.tp>0&&ft.tp!==cur.tp){patch.tp=ft.tp;dirty=true;}
+      if(sheet.hasCls&&ft.ct!==(cur.ct||'')){patch.ct=ft.ct;dirty=true;}
+      if(!cur.subject&&ft.subject){patch.subject=ft.subject;dirty=true;}
+      if(dirty){setOvr(r.id,patch);if(r.changed>0)changedT++;}
+    }else{
+      setOvr('n'+seq+'_'+idx,{name:ft.name,subject:ft.subject,ct:ft.ct,tp:ft.tp,cells:ft.cells});added++;
+    }
+  });
+  if(im.clearMissing)pool.forEach(function(t){
+    if(!used[t.id]&&!t.removed&&Array.isArray(t.cells)&&t.cells.some(Boolean)){setOvr(t.id,{cells:blank40()});cleared++;}
+  });
+  ui.imp=null;ui.impMsg='';render();
+  toast('Timetable updated: '+changedT+' teacher'+(changedT===1?'':'s')+' changed'+(added?', '+added+' added':'')+(cleared?', '+cleared+' cleared':'')+'.');
+}
+
+/* ---------- actions ---------- */
+function teacherById(id){return byIdMap(allTeachers())[id];}
+function act(a,el){
+  var id=el.dataset.id||'',rec,t;
+  if(ro()&&!SAFE[a])return;
+  switch(a){
+    case 'date':if(el.value){ui.date=el.value;render();}break;
+    case 'search':{
+      ui.search=el.value;var q=ui.search.toLowerCase();
+      Array.prototype.forEach.call(document.querySelectorAll('#chips .chip'),function(c){c.hidden=!!q&&c.dataset.key.indexOf(q)<0;});
+      break;}
+    case 'tsearch':{
+      ui.tsearch=el.value;var q2=ui.tsearch.toLowerCase();
+      Array.prototype.forEach.call(document.querySelectorAll('#roster .chip'),function(c){c.hidden=!!q2&&c.dataset.key.indexOf(q2)<0;});
+      break;}
+    case 'toggleAbsent':{
+      rec=getDay(ui.date);
+      var i=rec.absent.indexOf(id);
+      if(i>=0){
+        rec.absent.splice(i,1);
+        t=teacherById(id);
+        if(t){var di=dayIdx(ui.date);rec.manual=rec.manual.filter(function(m){
+          var p=Number(m.k.split('|')[0]);return !(t.cells[di*NP+p-1]&&m.k===p+'|'+t.cells[di*NP+p-1]);
+        });}
+      }else rec.absent.push(id);
+      setDay(ui.date,rec);render();break;}
+    case 'setsub':
+      rec=getDay(ui.date);
+      rec.manual=rec.manual.filter(function(m){return m.k!==el.dataset.key;});
+      if(el.value&&el.value!=='__auto')rec.manual.push({k:el.dataset.key,t:el.value});
+      setDay(ui.date,rec);render();break;
+    case 'toggleOff':{
+      rec=getDay(ui.date);
+      var oi=rec.off.indexOf(el.dataset.c);
+      if(oi>=0)rec.off.splice(oi,1);else rec.off.push(el.dataset.c);
+      setDay(ui.date,rec);render();break;}
+    case 'gradeOff':{
+      rec=getDay(ui.date);
+      var gs=allLabels(allTeachers()).filter(function(l){return SINGLE.test(l)&&parseInt(l,10)===Number(el.dataset.g);}).map(ckey);
+      var allOff=gs.every(function(k){return rec.off.indexOf(k)>=0;});
+      rec.off=rec.off.filter(function(k){return gs.indexOf(k)<0;});
+      if(!allOff)rec.off=rec.off.concat(gs);
+      setDay(ui.date,rec);render();break;}
+    case 'clearDay':setDay(ui.date,{absent:[],manual:[],off:[]});render();toast('This day has been reset.');break;
+    case 'copytext':copyText($('#shareText').value,$('#shareText'));break;
+    case 'ttmode':ui.ttMode=el.dataset.m;ui.armClear=false;render();break;
+    case 'ttclass':ui.ttClass=el.value;render();break;
+    case 'pickT':ui.ttTeacher=id;ui.armClear=false;render();break;
+    case 'editT':ui.tab='timetable';ui.ttMode='teacher';ui.ttTeacher=id;render();window.scrollTo(0,0);break;
+    case 'cell':{
+      t=teacherById(ui.ttTeacher);if(!t)break;
+      var idx=Number(el.dataset.i),v=el.value.trim().replace(/\s+/g,' ').slice(0,16);
+      el.value=v;
+      var cells=t.cells.slice();cells[idx]=v;
+      setOvr(t.id,{cells:cells});
+      var nt=teacherById(t.id);
+      var meta=$('#gridMeta');if(meta&&nt)meta.textContent=metaText(nt);
+      if(v&&SINGLE.test(baseOf(v))){
+        var others=allTeachers().filter(function(x){return x.id!==t.id&&x.cells[idx]&&ckey(x.cells[idx])===ckey(v);});
+        if(others.length)toast(others[0].name+' also teaches '+v+' at this time. Check that this is right.');
+      }
+      break;}
+    case 'pickfile':{var pf0=el.files&&el.files[0];if(pf0)handleFile(pf0);try{el.value='';}catch(e){}break;}
+    case 'impsheet':if(ui.imp){ui.imp.sheet=el.value;ui.imp.clearMissing=false;render();}break;
+    case 'impclear':if(ui.imp){ui.imp.clearMissing=el.checked;render();}break;
+    case 'impapply':applyImport();break;
+    case 'impcancel':ui.imp=null;ui.impMsg='';render();break;
+    case 'confirmed':setOvr(ui.ttTeacher,{confirmed:el.checked});render();break;
+    case 'copyMon':{
+      t=teacherById(ui.ttTeacher);if(!t)break;
+      var c2=t.cells.slice(),d,p;
+      for(d=1;d<5;d++)for(p=0;p<NP;p++)c2[d*NP+p]=t.cells[p];
+      setOvr(t.id,{cells:c2});render();toast('Monday copied to Tuesday–Friday.');break;}
+    case 'armClear':ui.armClear=true;render();break;
+    case 'clearGrid':setOvr(ui.ttTeacher,{cells:blank40()});ui.armClear=false;render();break;
+    case 'tfield':{
+      t=teacherById(id);if(!t)break;
+      var f=el.dataset.f,val=el.value.trim();
+      if(f==='name'&&!val){render();return;}
+      var patch={};patch[f]=f==='tp'?Math.max(0,Math.round(Number(val)||0)):val;
+      setOvr(id,patch);render();break;}
+    case 'tflag':{var pf={};pf[el.dataset.f]=el.checked;setOvr(id,pf);render();break;}
+    case 'delT':
+      if(ui.delT!==id){ui.delT=id;render();break;}
+      setOvr(id,{removed:true});
+      Object.keys(M.rules).forEach(function(rid){if(M.rules[rid].teacher===id)delRule(rid);});
+      ui.delT=null;render();break;
+    case 'delR':delRule(id);render();break;
+    case 'set':{
+      var fk=el.dataset.f,v2=el.value,sp={};
+      if(fk==='school'||fk==='head'){if(v2.trim())sp[fk]=v2.trim();}
+      else if(fk==='start'){if(/^\d{1,2}:\d{2}$/.test(v2))sp[fk]=v2;}
+      else{
+        var lim={len:[20,90],breakAfter:[0,8],breakLen:[0,60],maxPerDay:[1,8]}[fk],n=Math.round(Number(v2));
+        if(lim&&isFinite(n))sp[fk]=Math.min(lim[1],Math.max(lim[0],n));
+      }
+      setSettings(sp);render();break;}
+    case 'setflag':{var sf={};sf[el.dataset.f]=el.checked;setSettings(sf);render();break;}
+    case 'armreset':ui.armReset=true;render();break;
+    case 'reset':{
+      var tIds=Object.keys(M.ovr),dIds=Object.keys(M.days),rIds=Object.keys(M.rules),hadSet=Object.keys(M.settings).length>0;
+      M={ovr:{},days:{},rules:{},settings:{}};lsSave();
+      tIds.forEach(function(k){dbWrite('teachers/'+k,function(){return null;});});
+      dIds.forEach(function(k){dbWrite('days/'+k,function(){return null;});});
+      rIds.forEach(function(k){dbWrite('rules/'+k,function(){return null;});});
+      if(hadSet)dbWrite('settings/main',function(){return null;});
+      ui.armReset=false;render();toast('Back to the sample timetable.');break;}
+  }
+}
+
+$('#tabs').addEventListener('click',function(e){var b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab);});
+var view=$('#view');
+view.addEventListener('click',function(e){
+  var g=e.target.closest('[data-go]');if(g){setTab(g.dataset.go);return;}
+  var b=e.target.closest('button[data-act]');if(b&&!b.disabled)act(b.dataset.act,b);
+});
+view.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.matches('select[data-act],input[data-act]'))act(el.dataset.act,el);
+});
+view.addEventListener('input',function(e){
+  var el=e.target;
+  if(el.id==='tsearch'||el.id==='ttsearch')act(el.dataset.act,el);
+});
+view.addEventListener('focusout',function(){
+  setTimeout(function(){if(dirty&&!focusInside()){dirty=false;render();}},400);
+});
+view.addEventListener('dragover',function(e){var z=e.target.closest&&e.target.closest('.dropzone');if(z){e.preventDefault();z.classList.add('drag');}});
+view.addEventListener('dragleave',function(e){var z=e.target.closest&&e.target.closest('.dropzone');if(z)z.classList.remove('drag');});
+view.addEventListener('drop',function(e){
+  var z=e.target.closest&&e.target.closest('.dropzone');if(!z)return;
+  e.preventDefault();z.classList.remove('drag');
+  if(ro())return;
+  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)handleFile(f);
+});
+view.addEventListener('submit',function(e){
+  var f=e.target.closest('form[data-form]');if(!f)return;
+  e.preventDefault();
+  if(ro())return;
+  var fd=new FormData(f),kind=f.dataset.form;
+  if(kind==='addT'){
+    var name=String(fd.get('name')||'').trim().replace(/\s+/g,' ');if(!name)return;
+    var nid='n'+Date.now().toString(36);
+    setOvr(nid,{name:name,subject:String(fd.get('subject')||'').trim(),ct:String(fd.get('ct')||'').trim(),tp:0,cells:blank40()});
+    ui.ttTeacher=nid;toast(name+' added. Enter their periods in Timetables.');
+  }else if(kind==='addR'){
+    var cls=String(fd.get('cls')||''),tid=String(fd.get('teacher')||'');
+    if(!cls||!tid)return;
+    var dup=Object.keys(M.rules).some(function(k){return M.rules[k].cls===cls&&M.rules[k].teacher===tid;});
+    if(dup){toast('That preference already exists.');return;}
+    addRule(cls,tid);
+  }
+  render();
+});
+
+/* ---------- connect to the shared store ---------- */
+function subscribe(){
+  var onErr=function(e){if(e&&e.code==='revoked'){canWrite=false;render();}};
+  var coll=function(name,key){
+    DB.collection(name).onSnapshot(function(s){
+      var o={};s.docs.forEach(function(d){o[d.id]=d.data();});
+      M[key]=o;softRender();
+    },onErr);
+  };
+  coll('teachers','ovr');coll('days','days');coll('rules','rules');
+  DB.doc('settings/main').onSnapshot(function(s){M.settings=s.exists?s.data():{};softRender();},onErr);
+}
+function connect(){
+  var c=window.claude;
+  if(!c||!c.use){mode='local';render();return;}
+  c.use('db').then(function(d){
+    if(!d){mode='local';render();return;}
+    DB=d;mode='db';M={ovr:{},days:{},rules:{},settings:{}};
+    subscribe();render();
+    return c.use('user').then(function(u){
+      if(!u)return;
+      return u.can('data.write').then(function(v){canWrite=v!==false;render();});
+    });
+  }).catch(function(){if(mode==='loading'){mode='local';render();}});
+}
+
+var PW='ks',memUnlocked=false;
+function isUnlocked(){if(memUnlocked)return true;try{return sessionStorage.getItem('gdesk.unlocked')==='1';}catch(e){return false;}}
+function setUnlocked(on){memUnlocked=on;try{if(on)sessionStorage.setItem('gdesk.unlocked','1');else sessionStorage.removeItem('gdesk.unlocked');}catch(e){}}
+function applyGate(){
+  var locked=!isUnlocked();
+  $('#app').hidden=locked;$('#gate').hidden=!locked;
+  if(locked){$('#gatePw').value='';$('#gateErr').hidden=true;setTimeout(function(){try{$('#gatePw').focus();}catch(e){}},50);}
+}
+$('#gateForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  if(String($('#gatePw').value||'').trim().toLowerCase()===PW){setUnlocked(true);applyGate();render();window.scrollTo(0,0);}
+  else{$('#gateErr').hidden=false;$('#gatePw').value='';try{$('#gatePw').focus();}catch(e2){}}
+});
+$('#lockBtn').addEventListener('click',function(){setUnlocked(false);applyGate();});
+
+/* ---------- pro features ---------- */
+function stats(){
+  var TL=allTeachers(),m=byIdMap(TL),o={days:0,abs:0,need:0,cov:0,cover:{},away:{},rows:[]};
+  Object.keys(M.days).sort().forEach(function(d){
+    var p=plan(d,TL,false);if(!p.absent.size)return;
+    o.days++;o.abs+=p.absent.size;
+    p.absent.forEach(function(id){o.away[id]=(o.away[id]||0)+1;});
+    p.rows.forEach(function(r){
+      if(r.sub){o.cov++;o.cover[r.sub]=(o.cover[r.sub]||0)+1;}else o.need++;
+      o.rows.push([d,'P'+r.p,r.label,m[r.t].name,r.sub?m[r.sub].name:'NOT COVERED']);
+    });
+  });
+  o.m=m;return o;
+}
+function bars(title,map,m){
+  var ids=Object.keys(map).sort(function(a,b){return map[b]-map[a];}).slice(0,10);
+  return '<section class="card"><h3>'+title+'</h3>'+(ids.length?ids.map(function(id){
+    return '<div class="bar"><span>'+esc(m[id]?m[id].name:'—')+'</span><div><i style="display:block;width:'+(map[id]/map[ids[0]]*100)+'%"></i></div><b>'+map[id]+'</b></div>';
+  }).join(''):'<p class="hint">Mark an absence in Substitutions to see data here.</p>')+'</section>';
+}
+VIEWS.dash=function(){
+  var o=stats(),total=o.cov+o.need;
+  function tile(n,l){return '<div class="stat"><b>'+n+'</b><span class="hint">'+l+'</span></div>';}
+  return '<div class="stats">'+tile(allTeachers().length,'Teachers')+tile(o.days,'Days with absences')+tile(o.abs,'Total absences')+tile(o.cov,'Classes covered')+tile(total?Math.round(o.cov/total*100)+'%':'—','Coverage rate')+'</div>'
+    +'<div class="cols">'+bars('Most cover duties',o.cover,o.m)+bars('Most absences',o.away,o.m)+'</div>'
+    +'<section class="card"><h3>Reports and backup</h3><div class="rowflex" style="margin-top:10px"><button class="btn" data-x="csv">Download Excel report (CSV)</button><button class="btn ghost" data-x="backup">Download backup</button>'
+    +'<label class="f">Restore a backup<input type="file" id="restoreIn" accept=".json"></label></div></section>';
+};
+function download(name,text,type){
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+}
+view.addEventListener('click',function(e){
+  var b=e.target.closest('[data-x]');if(!b)return;
+  if(b.dataset.x==='backup'){download('arrangement-backup-'+isoOf(new Date())+'.json',JSON.stringify(M),'application/json');return;}
+  var rows=[['Date','Period','Class','Absent teacher','Substitute']].concat(stats().rows);
+  download('cover-report.csv','\ufeff'+rows.map(function(r){return r.map(function(c){
+    c=String(c);if(/^[=+\-@]/.test(c))c="'"+c;return '"'+c.replace(/"/g,'""')+'"';
+  }).join(',');}).join('\r\n'),'text/csv');
+});
+view.addEventListener('change',function(e){
+  if(e.target.id!=='restoreIn'||ro())return;
+  var f=e.target.files[0];if(!f)return;
+  f.text().then(function(t){
+    var o=JSON.parse(t);if(!o.ovr||!o.days)throw 0;
+    var old=M;M={ovr:o.ovr,days:o.days,rules:o.rules||{},settings:o.settings||{}};lsSave();
+    [['teachers','ovr'],['days','days'],['rules','rules']].forEach(function(c){
+      Object.keys(Object.assign({},old[c[1]],M[c[1]])).forEach(function(k){dbWrite(c[0]+'/'+k,function(){return M[c[1]][k]||null;});});
+    });
+    dbWrite('settings/main',function(){return M.settings;});
+    render();toast('Backup restored.');
+  }).catch(function(){toast('That is not a valid backup file.');});
+});
+function today(){var TL=allTeachers();return {TL:TL,p:plan(ui.date,TL)};}
+function fillPrint(){
+  var x=today();
+  $('#printArea').innerHTML='<h2>'+esc(cfg('school'))+'</h2><p>Substitution arrangement: '+esc(prettyDate(ui.date))+'</p><table><tr><th>Period</th><th>Class</th><th>Absent</th><th>Substitute</th><th>Signature</th></tr>'
+    +x.p.rows.map(function(r){return '<tr><td>'+r.p+'</td><td>'+esc(r.label)+'</td><td>'+esc(x.p.byId[r.t].name)+'</td><td>'+esc(r.sub?x.p.byId[r.sub].name:'Not covered')+'</td><td></td></tr>';}).join('')
+    +'</table><p style="margin-top:40px">'+esc(cfg('head'))+'</p>';
+}
+window.addEventListener('beforeprint',fillPrint);
+$('#printBtn').addEventListener('click',function(){fillPrint();window.print();});
+$('#waBtn').addEventListener('click',function(){
+  var x=today();if(!x.p.rows.length){toast('Mark an absent teacher first.');return;}
+  window.open('https://wa.me/?text='+encodeURIComponent(buildText(ui.date,x.p,x.TL)),'_blank','noopener');
+});
+function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('gdesk.theme',t);}catch(e){}}
+try{var saved=localStorage.getItem('gdesk.theme');if(saved)theme(saved);}catch(e){}
+$('#themeBtn').addEventListener('click',function(){
+  var d=document.documentElement.dataset.theme;
+  var dark=d?d==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  theme(dark?'light':'dark');
+});
+var baseRender=render;
+render=function(){baseRender();$('#gateSchool').textContent=cfg('school');};
+
+/* ---------- power tools ---------- */
+function nowPeriod(){
+  var a=String(cfg('start')).split(':').map(Number),t=a[0]*60+a[1],d=new Date(),n=d.getHours()*60+d.getMinutes(),p;
+  for(p=1;p<=NP;p++){if(n>=t&&n<t+cfg('len'))return p;t+=cfg('len');if(p===cfg('breakAfter'))t+=cfg('breakLen');}
+  return 0;
+}
+VIEWS.tools=function(){
+  var x=today(),di=dayIdx(ui.date),np=nowPeriod(),h='';
+  var live=plan(isoOf(new Date()),x.TL).rows.filter(function(r){return r.p===np;});
+  h+='<section class="card"><h3>Live now</h3><p class="hint">'+(np?'Period '+np+' is running.':'No period is running right now.')+'</p>'
+    +live.map(function(r){return '<div class="rule"><span><b>'+esc(r.label)+'</b></span><span>'+esc(r.sub?x.p.byId[r.sub].name:'Not covered')+'</span></div>';}).join('')
+    +'<button class="btn" data-t="tv" style="margin-top:10px">Open staffroom TV screen</button></section>';
+  var per=ui.fp||np||1;
+  var free=di>4?[]:x.TL.filter(function(t){return t.known&&!x.p.absent.has(t.id)&&!x.p.busy[per].has(t.id)&&!x.p.used[per].has(t.id);});
+  h+='<section class="card"><h3>Free teacher finder</h3><div class="rowflex" style="margin-top:10px"><label class="f">Date<input type="date" id="tDate" value="'+esc(ui.date)+'"></label><label class="f">Period<select id="tPer">';
+  for(var i=1;i<=NP;i++)h+='<option'+(i===per?' selected':'')+'>'+i+'</option>';
+  h+='</select></label></div><p class="hint" style="margin-top:10px">'+free.length+' teachers free</p><div class="chips">'+free.map(function(t){return '<span class="chip static">'+esc(t.name)+' <small>'+esc(t.subject)+'</small></span>';}).join('')+'</div></section>';
+  var by={};x.p.rows.forEach(function(r){if(r.sub)(by[r.sub]=by[r.sub]||[]).push('Period '+r.p+', class '+r.label);});
+  h+='<section class="card"><h3>Personal duty messages</h3><p class="hint">Send each substitute only their own duty.</p>'
+    +(Object.keys(by).map(function(id){var n=x.p.byId[id].name,msg='Dear '+n+', your cover duty on '+prettyDate(ui.date)+':\n'+by[id].join('\n')+'\n- '+cfg('head');
+      return '<div class="rule"><span><b>'+esc(n)+'</b> ('+by[id].length+')</span><a class="btn small" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msg)+'">WhatsApp</a></div>';}).join('')||'<p class="hint">No duties for this date.</p>')+'</section>';
+  var days=Object.keys(M.days).sort().reverse().slice(0,30);
+  h+='<section class="card"><h3>History</h3>'+(days.map(function(d){return '<div class="rule"><span>'+esc(prettyDate(d))+' · '+M.days[d].absent.length+' absent</span><button class="btn ghost small" data-t="open" data-d="'+esc(d)+'">Open</button></div>';}).join('')||'<p class="hint">No saved days yet.</p>')+'</section>';
+  return h;
+};
+var tv=document.createElement('div');tv.id='tv';tv.hidden=true;document.body.appendChild(tv);
+function drawTV(){
+  var d=isoOf(new Date()),TL=allTeachers(),p=plan(d,TL),np=nowPeriod();
+  tv.innerHTML='<button class="btn" id="tvX" style="float:right">Close</button><h2>'+esc(cfg('school'))+'</h2><p>'+esc(prettyDate(d))+(np?' · Period '+np:'')+'</p><table><tr><th>Period</th><th>Class</th><th>Substitute</th></tr>'
+    +(p.rows.map(function(r){return '<tr'+(r.p===np?' style="background:#1D3B8B"':'')+'><td>'+r.p+'</td><td>'+esc(r.label)+'</td><td>'+esc(r.sub?p.byId[r.sub].name:'Not covered')+'</td></tr>';}).join('')||'<tr><td colspan="3">No substitutions today</td></tr>')+'</table>';
+}
+tv.addEventListener('click',function(e){if(e.target.id==='tvX')tv.hidden=true;});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')tv.hidden=true;});
+$('#lockBtn').addEventListener('click',function(){tv.hidden=true;});
+view.addEventListener('click',function(e){
+  var b=e.target.closest('[data-t]');if(!b)return;
+  if(b.dataset.t==='tv'){drawTV();tv.hidden=false;}
+  else{ui.date=b.dataset.d;setTab('subs');}
+});
+view.addEventListener('change',function(e){
+  if(e.target.id==='tDate'&&e.target.value){ui.date=e.target.value;render();}
+  if(e.target.id==='tPer'){ui.fp=Number(e.target.value);render();}
+});
+setInterval(function(){if(!tv.hidden)drawTV();else if(ui.tab==='tools'&&!focusInside())render();},60000);
+
+/* ---------- AI assistant ---------- */
+var AI={cmd:'',ask:'',out:'',plan:null,busy:false,code:''};
+VIEWS.ai=function(){
+  function box(k,title,hint,ph,btn){return '<section class="card"><h3>'+title+'</h3><p class="hint">'+hint+'</p><textarea rows="3" data-in="'+k+'" placeholder="'+ph+'">'+esc(AI[k])+'</textarea><button class="btn" data-ai="'+k+'"'+(AI.busy?' disabled':'')+' style="margin-top:10px">'+(AI.busy?'Thinking…':btn)+'</button></section>';}
+  var h='<section class="card"><label class="f">AI access code<input type="password" data-in="code" value="'+esc(AI.code)+'"></label><p class="hint">Date in use: '+esc(prettyDate(ui.date))+'. AI can make mistakes, so check before sending.</p></section>';
+  h+=box('cmd','Mark absences by typing','Write it in English or Hinglish. You confirm before anything changes.','Teacher C and Teacher F are absent today, 10A is off','Understand');
+  if(AI.plan){var m=byIdMap(allTeachers());
+    h+='<section class="card"><h3>Please check</h3><p>Absent: <b>'+esc(AI.plan.absent.map(function(id){return m[id].name;}).join(', ')||'none')+'</b></p><p>Classes off: <b>'+esc(AI.plan.off.join(', ')||'none')+'</b></p><button class="btn" data-ai="apply">Apply</button> <button class="btn ghost" data-ai="cancel">Cancel</button></section>';}
+  h+=box('ask','Ask or write','Ask about this day, or ask for a parent or staff notice in Hindi or English.','Write a short Hindi notice about today’s arrangement','Ask AI');
+  if(AI.out)h+='<section class="card"><h3>AI answer</h3><p style="white-space:pre-wrap">'+esc(AI.out)+'</p></section>';
+  return h;
+};
+function callAI(system,prompt){
+  return fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json','x-access-code':AI.code},body:JSON.stringify({system:system,prompt:prompt})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j.text;},function(){throw new Error('AI works only on your hosted website.');});});
+}
+view.addEventListener('input',function(e){var k=e.target.dataset.in;if(k)AI[k]=e.target.value;});
+view.addEventListener('click',function(e){
+  var b=e.target.closest('[data-ai]');if(!b||b.disabled)return;
+  var k=b.dataset.ai,TL=allTeachers();
+  if(k==='cancel'){AI.plan=null;render();return;}
+  if(k==='apply'){
+    if(ro()){toast('You cannot change this page.');return;}
+    var rec=getDay(AI.plan.date);
+    AI.plan.absent.forEach(function(id){if(rec.absent.indexOf(id)<0)rec.absent.push(id);});
+    AI.plan.off.forEach(function(c){if(rec.off.indexOf(c)<0)rec.off.push(c);});
+    ui.date=AI.plan.date;setDay(ui.date,rec);AI.plan=null;setTab('subs');return;
+  }
+  if(!AI[k].trim()){toast('Type something first.');return;}
+  var sys,prompt=AI[k],date=ui.date;
+  if(k==='cmd'){
+    sys='Extract absences from the message. Reply with JSON only: {"absent":["teacher id"],"off":["class like 10A"]}. Never guess a teacher. Teachers as id=name: '+TL.map(function(t){return t.id+'='+t.name;}).join('; ');
+  }else{
+    var p=plan(date,TL);
+    sys='You help a school timetable in-charge. Use only the data given. If it is not there, say so. School: '+cfg('school')+'. '+(p.rows.length?buildText(date,p,TL):'No substitutions on '+prettyDate(date)+'.');
+  }
+  AI.busy=true;render();
+  callAI(sys,prompt).then(function(text){
+    if(k==='ask'){AI.out=text;return;}
+    var j=JSON.parse(text.match(/\{[\s\S]*\}/)[0]),m=byIdMap(allTeachers());
+    var found={date:date,absent:(j.absent||[]).filter(function(id){return m[id];}),off:(j.off||[]).map(ckey).filter(function(c){return SINGLE.test(c);})};
+    if(!found.absent.length&&!found.off.length)throw new Error('I could not find a teacher or class in that.');
+    AI.plan=found;
+  }).catch(function(err){toast(err instanceof SyntaxError||err instanceof TypeError?'Could not understand the reply. Try again.':err.message);})
+    .then(function(){AI.busy=false;if(ui.tab==='ai')render();});
+});
+
+applyGate();
+lsLoad();
+render();
+connect();
+})();
+</script>
+</body>
+</html>
